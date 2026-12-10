@@ -1,0 +1,3803 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1C1917" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Atelier Salon • Gestión Integral</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            serif: ['"Cormorant Garamond"', 'serif'],
+          },
+          colors: {
+            cream: {
+              50: '#FDFBF7',
+              100: '#F8F4EC',
+              200: '#EFE8D8',
+              300: '#E2D5BC',
+            },
+            champagne: {
+              400: '#D4B483',
+              500: '#C59B5F',
+              600: '#A67C43',
+            },
+            terracotta: {
+              50: '#FDF6F5',
+              100: '#FAE8E5',
+              500: '#C86D5B',
+              600: '#B05645',
+            },
+            charcoal: {
+              800: '#292524',
+              900: '#1C1917',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #FDFBF7;
+      color: #1C1917;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #E2D5BC;
+      border-radius: 9999px;
+    }
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom, 12px);
+    }
+    @keyframes slideUp {
+      from { transform: translateY(18px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+  </style>
+
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Atelier%20Salon%22%2C%22short_name%22%3A%22Atelier%20Salon%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23FDFBF7%22%2C%22theme_color%22%3A%22%231C1917%22%7D" />
+
+</head>
+<body class="min-h-screen flex flex-col md:flex-row selection:bg-champagne-400/30">
+
+  <!-- PANTALLA DE INICIO DE SESIÓN / NUEVO USUARIO -->
+  <div id="auth-screen" class="fixed inset-0 z-50 bg-cream-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-white rounded-3xl border border-cream-200 shadow-xl p-6 sm:p-8 space-y-6 animate-slide-up">
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-champagne-400 to-champagne-600 flex items-center justify-center text-charcoal-900 font-serif font-bold text-3xl shadow-md">
+          A
+        </div>
+        <h1 class="font-serif text-3xl font-bold text-charcoal-900 leading-tight">Atelier Salon</h1>
+        <p class="text-xs sm:text-sm text-stone-500">Acceso al sistema de gestión, agenda y caja</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-cream-100 border border-cream-200">
+        <button type="button" id="auth-tab-login" onclick="setAuthMode('login')" class="py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-charcoal-900 text-cream-50 shadow-sm transition">
+          Iniciar Sesión
+        </button>
+        <button type="button" id="auth-tab-register" onclick="setAuthMode('register')" class="py-2.5 rounded-xl text-xs sm:text-sm font-bold text-stone-600 hover:text-charcoal-900 transition">
+          Nuevo Usuario
+        </button>
+      </div>
+
+      <!-- Formulario Iniciar Sesión -->
+      <form id="auth-login-form" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">Usuario</label>
+          <input type="text" id="login-username" required autocomplete="username" placeholder="Ej. admin o cajera" class="w-full rounded-2xl border border-cream-200 bg-cream-50 px-4 py-3 text-sm font-semibold text-charcoal-900 focus:outline-none focus:border-champagne-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">Contraseña</label>
+          <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••" class="w-full rounded-2xl border border-cream-200 bg-cream-50 px-4 py-3 text-sm font-semibold text-charcoal-900 focus:outline-none focus:border-champagne-500" />
+        </div>
+        <p id="auth-error-msg" class="hidden text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5"></p>
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-charcoal-900 hover:bg-charcoal-800 text-champagne-400 font-bold text-sm shadow-lg transition active:scale-[0.98]">
+          Entrar al Salón
+        </button>
+        <div class="pt-2 border-t border-cream-100 text-[11px] text-stone-500 space-y-1 text-center">
+          <p>Usuarios de prueba iniciales:</p>
+          <p><strong class="text-charcoal-800">admin</strong> / <strong class="text-charcoal-800">1234</strong> • <strong class="text-charcoal-800">cajera</strong> / <strong class="text-charcoal-800">1234</strong></p>
+        </div>
+      </form>
+
+      <!-- Formulario Nuevo Usuario -->
+      <form id="auth-register-form" onsubmit="handleRegisterSubmit(event)" class="hidden space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">Nombre Completo</label>
+          <input type="text" id="reg-fullname" required placeholder="Ej. Carla Herrera" class="w-full rounded-2xl border border-cream-200 bg-cream-50 px-4 py-3 text-sm font-semibold text-charcoal-900 focus:outline-none focus:border-champagne-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">Usuario</label>
+            <input type="text" id="reg-username" required placeholder="Ej. carla" class="w-full rounded-2xl border border-cream-200 bg-cream-50 px-3.5 py-3 text-sm font-semibold text-charcoal-900 focus:outline-none focus:border-champagne-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">Rol</label>
+            <select id="reg-role" class="w-full rounded-2xl border border-cream-200 bg-cream-50 px-3.5 py-3 text-sm font-semibold text-charcoal-900 focus:outline-none focus:border-champagne-500">
+              <option value="Cajera / Recepción">Cajera / Recepción</option>
+              <option value="Estilista / Colorista">Estilista / Colorista</option>
+              <option value="Administración">Administración</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">Contraseña</label>
+            <input type="password" id="reg-password" required minlength="4" placeholder="Mín. 4 caracteres" class="w-full rounded-2xl border border-cream-200 bg-cream-50 px-3.5 py-3 text-sm font-semibold text-charcoal-900 focus:outline-none focus:border-champagne-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">Confirmar Contraseña</label>
+            <input type="password" id="reg-password2" required minlength="4" placeholder="Repetir clave" class="w-full rounded-2xl border border-cream-200 bg-cream-50 px-3.5 py-3 text-sm font-semibold text-charcoal-900 focus:outline-none focus:border-champagne-500" />
+          </div>
+        </div>
+        <p id="reg-error-msg" class="hidden text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5"></p>
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-champagne-500 hover:bg-champagne-600 text-charcoal-900 font-bold text-sm shadow-lg transition active:scale-[0.98]">
+          Crear Usuario e Ingresar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APLICACIÓN PRINCIPAL (OCULTA HASTA INICIAR SESIÓN) -->
+  <div id="main-app-shell" class="hidden flex-1 flex flex-col md:flex-row w-full">
+    <!-- NAVEGACIÓN LATERAL (TABLET / DESKTOP md+) -->
+    <aside class="hidden md:flex md:w-64 lg:w-72 md:flex-col md:fixed md:inset-y-0 bg-charcoal-900 text-cream-50 z-30 border-r border-stone-800">
+      <div class="p-6 flex items-center gap-3 border-b border-stone-800/80">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-champagne-400 to-champagne-600 flex items-center justify-center text-charcoal-900 font-serif font-bold text-2xl shadow-lg">
+          A
+        </div>
+        <div>
+          <h1 class="font-serif text-2xl font-bold tracking-wide text-cream-50 leading-none">Atelier Salon</h1>
+          <p class="text-xs text-champagne-400 mt-1 tracking-wider uppercase font-medium">Studio &amp; Color Bar</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-4 py-6 space-y-2" id="desktop-nav"></nav>
+
+      <div class="p-4 m-4 rounded-2xl bg-charcoal-800/90 border border-stone-700/60 space-y-2.5">
+        <button onclick="openTicketModal()" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-champagne-500 to-champagne-600 hover:from-champagne-400 hover:to-champagne-500 text-charcoal-900 font-bold text-sm shadow-lg shadow-champagne-600/20 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+          Nuevo Ticket
+        </button>
+        <div class="pt-2 border-t border-stone-700/60 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p id="sidebar-user-name" class="text-xs font-bold text-cream-50 truncate">Usuario</p>
+            <p id="sidebar-user-role" class="text-[10px] text-champagne-400 truncate">Rol</p>
+          </div>
+          <button onclick="logoutUser()" class="px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-red-900/60 text-stone-300 hover:text-red-200 text-[11px] font-bold transition shrink-0" title="Cerrar sesión">
+            Salir
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <div class="flex-1 md:pl-64 lg:pl-72 flex flex-col min-h-screen pb-24 md:pb-8">
+      <!-- HEADER SUPERIOR -->
+      <header class="sticky top-0 z-20 bg-cream-50/95 backdrop-blur-md border-b border-cream-200 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 md:hidden min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-charcoal-900 text-champagne-400 flex items-center justify-center font-serif font-bold text-xl shrink-0">
+            A
+          </div>
+          <div class="min-w-0">
+            <h1 class="font-serif text-xl font-bold text-charcoal-900 leading-none truncate">Atelier Salon</h1>
+            <span id="header-subtitle" class="text-[11px] text-stone-500 font-medium block truncate">Agenda de Reservas</span>
+          </div>
+        </div>
+
+        <div class="hidden md:block">
+          <h2 id="desktop-page-title" class="font-serif text-2xl lg:text-3xl font-bold text-charcoal-900">Agenda de Reservas</h2>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="header-user-chip" class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-xl bg-cream-100 border border-cream-200 text-xs font-bold text-charcoal-800"></span>
+
+          <!-- Botón de notificaciones / alertas -->
+          <button onclick="openNotificationsDrawer()" id="header-alert-btn" class="relative p-2.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-charcoal-800 transition" title="Centro de Alertas y Notificaciones">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/></svg>
+            <span id="header-alert-badge" class="hidden absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-terracotta-500 text-white text-[10px] font-bold flex items-center justify-center shadow">0</span>
+          </button>
+
+          <!-- Botón rápido Nuevo Ticket en móvil -->
+          <button onclick="openTicketModal()" class="md:hidden py-2 px-3 rounded-xl bg-charcoal-900 text-champagne-400 font-semibold text-xs flex items-center gap-1 shadow-sm active:scale-95 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+            <span>Ticket</span>
+          </button>
+
+          <!-- Botón Salir en móvil -->
+          <button onclick="logoutUser()" class="md:hidden p-2.5 rounded-xl bg-cream-100 hover:bg-red-100 text-stone-600 hover:text-red-700 transition" title="Cerrar sesión">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- ÁREA DINÁMICA DE VISTAS -->
+      <main id="app-view" class="flex-1 px-4 sm:px-6 lg:px-8 py-5 max-w-6xl w-full mx-auto"></main>
+    </div>
+
+    <!-- BARRA DE NAVEGACIÓN INFERIOR MÓVIL (< md) -->
+    <nav id="mobile-nav" class="md:hidden fixed bottom-0 inset-x-0 bg-charcoal-900/95 backdrop-blur-lg border-t border-stone-800 z-30 safe-bottom">
+      <div class="grid grid-cols-5 h-16 max-w-lg mx-auto" id="mobile-nav-items"></div>
+    </nav>
+  </div>
+
+  <!-- CONTENEDOR DE MODALES -->
+  <div id="modal-root" class="relative z-50"></div>
+
+  <!-- TOAST / MENSAJES FLOTANTES -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+<script>
+/**
+ * ============================================================================
+ * ATELIER SALON - PERSISTENCIA, AUTENTICACIÓN, CÓDIGO DE BARRAS Y CAJA
+ * ============================================================================
+ */
+const STORAGE_KEY = 'atelier_salon_full_v3';
+const PAYMENT_METHODS = [
+  'Efectivo',
+  'Tarjeta Débito',
+  'Tarjeta Crédito',
+  'Transferencia / Mercado Pago'
+];
+
+const APPOINTMENT_STATUSES = [
+  { id: 'confirmed', label: 'Confirmado', badge: 'bg-emerald-100 text-emerald-800' },
+  { id: 'in_service', label: 'En atención', badge: 'bg-champagne-400/30 text-charcoal-900' },
+  { id: 'completed', label: 'Completado', badge: 'bg-sky-100 text-sky-800' },
+  { id: 'cancelled', label: 'Cancelado', badge: 'bg-red-100 text-red-700' }
+];
+
+function getTodayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function addDaysStr(dateStr, days) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  dt.setDate(dt.getDate() + days);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
+function formatDateES(dateStr) {
+  if (!dateStr) return 'Sin fecha';
+  const [y, m, d] = dateStr.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function formatCurrency(val) {
+  return '$' + Number(val || 0).toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+}
+
+function daysBetween(dateStr1, dateStr2) {
+  const d1 = new Date(dateStr1 + 'T00:00:00');
+  const d2 = new Date(dateStr2 + 'T00:00:00');
+  return Math.floor((d2 - d1) / (1000 * 60 * 60 * 24));
+}
+
+function escapeHTML(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function getDefaultData() {
+  const today = getTodayStr();
+  const dMinus25 = addDaysStr(today, -25);
+  const dMinus55 = addDaysStr(today, -55);
+  const dMinus80 = addDaysStr(today, -80);
+
+  return {
+    users: [
+      { id: 'usr-1', username: 'admin', password: '1234', fullName: 'Sofía Martínez', role: 'Administración' },
+      { id: 'usr-2', username: 'cajera', password: '1234', fullName: 'Recepción y Caja', role: 'Cajera / Recepción' }
+    ],
+    currentUser: null,
+    settings: {
+      inactivityDays: 45,
+      salonName: 'Atelier Salon'
+    },
+    notifications: [
+      {
+        id: 'notif-1',
+        date: today,
+        title: 'Alerta de clientas inactivas',
+        message: 'Hay clientas con más de 45 días sin visita en el salón.',
+        read: false
+      }
+    ],
+    professionals: [
+      { id: 'prof-1', name: 'Sofía Martínez', role: 'Master Colorista & Balayage', color: '#C59B5F', active: true },
+      { id: 'prof-2', name: 'Valentina Gómez', role: 'Estilista & Corte de Autor', color: '#C86D5B', active: true },
+      { id: 'prof-3', name: 'Camila Rossi', role: 'Tratamientos & Peinados', color: '#5B8C85', active: true }
+    ],
+    clients: [
+      {
+        id: 'cli-1',
+        firstName: 'Lucía',
+        lastName: 'Fernández',
+        birthDate: '1992-' + today.slice(5),
+        phone: '5491145678901',
+        photo: '',
+        colorRecords: [
+          {
+            id: 'col-101',
+            date: dMinus25,
+            formula: 'Raíz: 7.1 + 7.0 (20 vol, 35 min) | Medios y puntas: Baño de luz 9.12 + 10 vol',
+            notes: 'Excelente cobertura y neutralización. Cabello suave y brillante.'
+          },
+          {
+            id: 'col-102',
+            date: dMinus80,
+            formula: 'Balayage mano alzada con polvo decolorante + 25 vol. Matiz final 9.21',
+            notes: 'Iluminación suave en contorno facial manteniendo base natural.'
+          }
+        ],
+        recommendedProducts: [
+          {
+            id: 'rec-1',
+            productId: 'prod-1',
+            note: 'Aplicar 2 veces por semana dejando actuar 3 minutos para evitar reflejos amarillos.'
+          },
+          {
+            id: 'rec-2',
+            productId: 'prod-3',
+            note: 'Usar 2 gotas en medios y puntas antes del secador o plancha.'
+          }
+        ]
+      },
+      {
+        id: 'cli-2',
+        firstName: 'Mariana',
+        lastName: 'López',
+        birthDate: '1988-05-14',
+        phone: '5491155443322',
+        photo: '',
+        colorRecords: [
+          {
+            id: 'col-201',
+            date: dMinus55,
+            formula: 'Cobertura de canas: 6.0 (50%) + 6.32 (50%) con oxidante 20 vol (40 min)',
+            notes: 'Tono chocolate cálido uniforme. Próxima visita retocar crecimiento.'
+          }
+        ],
+        recommendedProducts: [
+          {
+            id: 'rec-3',
+            productId: 'prod-2',
+            note: 'Máscara nutritiva semanal durante 10 minutos post-lavado.'
+          }
+        ]
+      },
+      {
+        id: 'cli-3',
+        firstName: 'Carolina',
+        lastName: 'Méndez',
+        birthDate: '1995-11-03',
+        phone: '5491166778899',
+        photo: '',
+        colorRecords: [],
+        recommendedProducts: []
+      },
+      {
+        id: 'cli-4',
+        firstName: 'Elena',
+        lastName: 'Paredes',
+        birthDate: '1983-08-22',
+        phone: '5491133221100',
+        photo: '',
+        colorRecords: [
+          {
+            id: 'col-401',
+            date: dMinus80,
+            formula: 'Babylights finos con 8.1 + gloss sellador brillo espejo',
+            notes: 'Cabello fino y sensible; controlar tiempos de exposición.'
+          }
+        ],
+        recommendedProducts: []
+      }
+    ],
+    services: [
+      { id: 'srv-1', name: 'Corte de Autor & Styling', category: 'Corte y Peinado', price: 18000 },
+      { id: 'srv-2', name: 'Coloración Raíz + Brushing', category: 'Coloración', price: 32000 },
+      { id: 'srv-3', name: 'Balayage / Babylights Completo', category: 'Coloración', price: 68000 },
+      { id: 'srv-4', name: 'Baño de Luz / Matización', category: 'Coloración', price: 24000 },
+      { id: 'srv-5', name: 'Botox Capilar Nutritivo', category: 'Tratamientos', price: 29000 },
+      { id: 'srv-6', name: 'Brushing & Ondas', category: 'Corte y Peinado', price: 14000 },
+      { id: 'srv-7', name: 'Perfilado de Cejas & Laminado', category: 'Uñas/Cejas', price: 15000 }
+    ],
+    products: [
+      { id: 'prod-1', barcode: '7790001001015', name: 'Shampoo Matizador Violeta 300ml', category: 'Productos', price: 16500, stock: 8, minStock: 3 },
+      { id: 'prod-2', barcode: '7790001001022', name: 'Máscara Reparación Intensa 250g', category: 'Productos', price: 21000, stock: 2, minStock: 4 },
+      { id: 'prod-3', barcode: '7790001001039', name: 'Sérum Elixir Argán & Seda 50ml', category: 'Productos', price: 19500, stock: 5, minStock: 3 },
+      { id: 'prod-4', barcode: '7790001001046', name: 'Protector Térmico Spray 200ml', category: 'Productos', price: 14800, stock: 0, minStock: 3 }
+    ],
+    tickets: [
+      {
+        id: 'tkt-101',
+        date: today,
+        time: '10:30',
+        clientId: 'cli-1',
+        professionalId: 'prof-1',
+        items: [
+          { type: 'service', refId: 'srv-4', name: 'Baño de Luz / Matización', price: 24000, qty: 1 },
+          { type: 'product', refId: 'prod-1', name: 'Shampoo Matizador Violeta 300ml', price: 16500, qty: 1 }
+        ],
+        total: 40500,
+        status: 'paid',
+        paymentMethod: 'Efectivo',
+        amountPaid: 45000,
+        changeGiven: 4500,
+        paidAt: '10:45',
+        notes: 'Abonó en caja principal'
+      },
+      {
+        id: 'tkt-102',
+        date: today,
+        time: '12:15',
+        clientId: 'cli-3',
+        professionalId: 'prof-2',
+        items: [
+          { type: 'service', refId: 'srv-1', name: 'Corte de Autor & Styling', price: 18000, qty: 1 },
+          { type: 'service', refId: 'srv-5', name: 'Botox Capilar Nutritivo', price: 29000, qty: 1 }
+        ],
+        total: 47000,
+        status: 'pending',
+        paymentMethod: '',
+        amountPaid: 0,
+        changeGiven: 0,
+        paidAt: '',
+        notes: 'Enviado a caja desde cabina'
+      },
+      {
+        id: 'tkt-103',
+        date: dMinus55,
+        time: '16:00',
+        clientId: 'cli-2',
+        professionalId: 'prof-1',
+        items: [
+          { type: 'service', refId: 'srv-2', name: 'Coloración Raíz + Brushing', price: 32000, qty: 1 }
+        ],
+        total: 32000,
+        status: 'paid',
+        paymentMethod: 'Tarjeta Débito',
+        amountPaid: 32000,
+        changeGiven: 0,
+        paidAt: '16:15',
+        notes: ''
+      },
+      {
+        id: 'tkt-104',
+        date: dMinus80,
+        time: '11:00',
+        clientId: 'cli-4',
+        professionalId: 'prof-3',
+        items: [
+          { type: 'service', refId: 'srv-6', name: 'Brushing & Ondas', price: 14000, qty: 1 }
+        ],
+        total: 14000,
+        status: 'paid',
+        paymentMethod: 'Transferencia / Mercado Pago',
+        amountPaid: 14000,
+        changeGiven: 0,
+        paidAt: '11:12',
+        notes: ''
+      }
+    ],
+    appointments: [
+      {
+        id: 'apt-1',
+        date: today,
+        time: '15:00',
+        clientId: 'cli-1',
+        professionalId: 'prof-2',
+        serviceIds: ['srv-1', 'srv-6'],
+        status: 'confirmed',
+        notes: 'Retoque de flequillo y ondas suaves'
+      },
+      {
+        id: 'apt-2',
+        date: today,
+        time: '17:00',
+        clientId: 'cli-2',
+        professionalId: 'prof-1',
+        serviceIds: ['srv-2'],
+        status: 'in_service',
+        notes: 'Revisar fórmula anterior 6.0 + 6.32'
+      },
+      {
+        id: 'apt-3',
+        date: addDaysStr(today, 1),
+        time: '10:30',
+        clientId: 'cli-4',
+        professionalId: 'prof-1',
+        serviceIds: ['srv-3'],
+        status: 'confirmed',
+        notes: 'Sesión completa de iluminación'
+      },
+      {
+        id: 'apt-4',
+        date: addDaysStr(today, 2),
+        time: '14:00',
+        clientId: 'cli-3',
+        professionalId: 'prof-3',
+        serviceIds: ['srv-5', 'srv-6'],
+        status: 'confirmed',
+        notes: ''
+      }
+    ]
+  };
+}
+
+let db = loadDB();
+
+function loadDB() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('atelier_salon_full_v2');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const defaults = getDefaultData();
+      const merged = { ...defaults, ...parsed };
+      if (!Array.isArray(merged.users) || merged.users.length === 0) {
+        merged.users = defaults.users;
+      }
+      merged.products = (merged.products || defaults.products).map((p, i) => ({
+        ...p,
+        barcode: p.barcode || defaults.products[i]?.barcode || String(7790001002000 + i)
+      }));
+      return merged;
+    }
+  } catch (err) {
+    console.error('Error al cargar localStorage:', err);
+  }
+  const initial = getDefaultData();
+  saveDB(initial);
+  return initial;
+}
+
+function saveDB(dataToSave = db) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
+    updateGlobalBadges();
+  } catch (err) {
+    console.error('Error al guardar en localStorage:', err);
+    showToast('No se pudo guardar (límite de espacio alcanzado).', 'error');
+  }
+}
+
+/* ============================================================================
+ * AUTENTICACIÓN: INICIAR SESIÓN, NUEVO USUARIO Y CERRAR SESIÓN
+ * ============================================================================ */
+function setAuthMode(mode) {
+  const loginTab = document.getElementById('auth-tab-login');
+  const regTab = document.getElementById('auth-tab-register');
+  const loginForm = document.getElementById('auth-login-form');
+  const regForm = document.getElementById('auth-register-form');
+  const loginErr = document.getElementById('auth-error-msg');
+  const regErr = document.getElementById('reg-error-msg');
+  if (loginErr) loginErr.classList.add('hidden');
+  if (regErr) regErr.classList.add('hidden');
+
+  if (mode === 'register') {
+    regTab.className = 'py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-charcoal-900 text-cream-50 shadow-sm transition';
+    loginTab.className = 'py-2.5 rounded-xl text-xs sm:text-sm font-bold text-stone-600 hover:text-charcoal-900 transition';
+    loginForm.classList.add('hidden');
+    regForm.classList.remove('hidden');
+  } else {
+    loginTab.className = 'py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-charcoal-900 text-cream-50 shadow-sm transition';
+    regTab.className = 'py-2.5 rounded-xl text-xs sm:text-sm font-bold text-stone-600 hover:text-charcoal-900 transition';
+    regForm.classList.add('hidden');
+    loginForm.classList.remove('hidden');
+  }
+}
+
+function handleLoginSubmit(e) {
+  e.preventDefault();
+  const username = document.getElementById('login-username').value.trim().toLowerCase();
+  const password = document.getElementById('login-password').value;
+  const errEl = document.getElementById('auth-error-msg');
+
+  const found = (db.users || []).find(
+    u => u.username.toLowerCase() === username && u.password === password
+  );
+
+  if (!found) {
+    errEl.textContent = 'Usuario o contraseña incorrectos.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  errEl.classList.add('hidden');
+  db.currentUser = {
+    id: found.id,
+    username: found.username,
+    fullName: found.fullName,
+    role: found.role
+  };
+  saveDB();
+  syncAuthUI();
+  showToast(`Bienvenida, ${found.fullName}`);
+}
+
+function handleRegisterSubmit(e) {
+  e.preventDefault();
+  const fullName = document.getElementById('reg-fullname').value.trim();
+  const username = document.getElementById('reg-username').value.trim().toLowerCase();
+  const role = document.getElementById('reg-role').value;
+  const password = document.getElementById('reg-password').value;
+  const password2 = document.getElementById('reg-password2').value;
+  const errEl = document.getElementById('reg-error-msg');
+
+  if (!/^[a-zA-Z0-9._-]{3,}$/.test(username)) {
+    errEl.textContent = 'El usuario debe tener al menos 3 caracteres (sin espacios).';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  if (password !== password2) {
+    errEl.textContent = 'Las contraseñas no coinciden.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  const exists = (db.users || []).some(u => u.username.toLowerCase() === username);
+  if (exists) {
+    errEl.textContent = 'Ese nombre de usuario ya existe. Elegí otro.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  errEl.classList.add('hidden');
+  const newUser = {
+    id: 'usr-' + Date.now(),
+    username,
+    password,
+    fullName,
+    role
+  };
+  db.users.push(newUser);
+  db.currentUser = {
+    id: newUser.id,
+    username: newUser.username,
+    fullName: newUser.fullName,
+    role: newUser.role
+  };
+  saveDB();
+  syncAuthUI();
+  showToast(`Usuario "${newUser.username}" creado`);
+}
+
+function logoutUser() {
+  db.currentUser = null;
+  saveDB();
+  closeModal();
+  syncAuthUI();
+  showToast('Sesión cerrada');
+}
+
+function syncAuthUI() {
+  const authScreen = document.getElementById('auth-screen');
+  const mainShell = document.getElementById('main-app-shell');
+  const sidebarName = document.getElementById('sidebar-user-name');
+  const sidebarRole = document.getElementById('sidebar-user-role');
+  const headerChip = document.getElementById('header-user-chip');
+
+  if (db.currentUser) {
+    authScreen.classList.add('hidden');
+    mainShell.classList.remove('hidden');
+    if (sidebarName) sidebarName.textContent = db.currentUser.fullName || db.currentUser.username;
+    if (sidebarRole) sidebarRole.textContent = `${db.currentUser.role || 'Usuario'} (@${db.currentUser.username})`;
+    if (headerChip) headerChip.textContent = `👤 ${db.currentUser.fullName || db.currentUser.username}`;
+    renderNavigation();
+    renderCurrentView();
+  } else {
+    mainShell.classList.add('hidden');
+    authScreen.classList.remove('hidden');
+    const loginUser = document.getElementById('login-username');
+    const loginPass = document.getElementById('login-password');
+    if (loginUser) loginUser.value = '';
+    if (loginPass) loginPass.value = '';
+    setAuthMode('login');
+  }
+}
+
+const uiState = {
+  activeTab: 'agenda',
+  agendaMode: 'day',
+  agendaDate: getTodayStr(),
+  agendaProfFilter: 'all',
+  clientSearch: '',
+  selectedClientId: null,
+  clientDetailTab: 'color',
+  cashDate: getTodayStr(),
+  cashStatusFilter: 'all',
+  cashGroupBy: 'all',
+  catalogTab: 'services'
+};
+
+function showToast(message, type = 'success') {
+  const container = document.getElementById('toast-container');
+  if (!container) return;
+  const el = document.createElement('div');
+  const styles = type === 'error'
+    ? 'bg-red-900 text-white border-red-700'
+    : type === 'warning'
+      ? 'bg-amber-800 text-white border-amber-600'
+      : 'bg-charcoal-900 text-cream-50 border-champagne-500/50';
+  const dot = type === 'error' ? 'bg-red-400' : type === 'warning' ? 'bg-amber-300' : 'bg-champagne-400';
+
+  el.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl border shadow-xl text-sm font-medium animate-slide-up ${styles}`;
+  el.innerHTML = `<span class="w-2.5 h-2.5 rounded-full ${dot} shrink-0"></span><span class="flex-1">${escapeHTML(message)}</span>`;
+  container.appendChild(el);
+
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(-8px)';
+    el.style.transition = 'all 0.25s ease';
+    setTimeout(() => el.remove(), 250);
+  }, 3200);
+}
+
+function getClientAvatarHTML(client, sizeClass = 'w-11 h-11 text-sm') {
+  if (!client) {
+    return `<div class="${sizeClass} rounded-full bg-stone-200 text-stone-600 flex items-center justify-center font-bold shrink-0">?</div>`;
+  }
+  const initials = `${(client.firstName || '?')[0]}${(client.lastName || '')[0] || ''}`.toUpperCase();
+  if (client.photo) {
+    return `<img src="${client.photo}" alt="${escapeHTML(client.firstName)}" class="${sizeClass} rounded-full object-cover border-2 border-champagne-400/60 shrink-0 bg-cream-100" />`;
+  }
+  return `
+    <div class="${sizeClass} rounded-full bg-gradient-to-br from-cream-200 to-champagne-400/40 text-charcoal-900 border border-champagne-400/40 flex items-center justify-center font-bold tracking-wide shrink-0">
+      ${escapeHTML(initials)}
+    </div>
+  `;
+}
+
+function processImageFile(file, callback) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement('canvas');
+      const MAX_SIZE = 320;
+      let width = img.width;
+      let height = img.height;
+
+      if (width > height) {
+        if (width > MAX_SIZE) {
+          height = Math.round((height * MAX_SIZE) / width);
+          width = MAX_SIZE;
+        }
+      } else {
+        if (height > MAX_SIZE) {
+          width = Math.round((width * MAX_SIZE) / height);
+          height = MAX_SIZE;
+        }
+      }
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      callback(canvas.toDataURL('image/jpeg', 0.8));
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function getClientLastVisit(clientId) {
+  const client = db.clients.find(c => c.id === clientId);
+  const dates = [];
+  db.tickets.forEach(t => {
+    if (t.clientId === clientId && t.date) dates.push(t.date);
+  });
+  if (client && Array.isArray(client.colorRecords)) {
+    client.colorRecords.forEach(r => {
+      if (r.date) dates.push(r.date);
+    });
+  }
+  if (dates.length === 0) return null;
+  dates.sort((a, b) => b.localeCompare(a));
+  return dates[0];
+}
+
+function getInactiveClients() {
+  const today = getTodayStr();
+  const limit = Number(db.settings.inactivityDays) || 45;
+  return db.clients
+    .map(c => {
+      const lastVisit = getClientLastVisit(c.id);
+      const daysAgo = lastVisit ? daysBetween(lastVisit, today) : 999;
+      return { ...c, lastVisit, daysAgo };
+    })
+    .filter(c => c.daysAgo >= limit)
+    .sort((a, b) => b.daysAgo - a.daysAgo);
+}
+
+function getLowStockProducts() {
+  return db.products.filter(p => Number(p.stock) <= Number(p.minStock));
+}
+
+function getPendingTickets(dateStr = null) {
+  return db.tickets.filter(t => {
+    const isPending = (t.status || 'paid') === 'pending';
+    return dateStr ? (isPending && t.date === dateStr) : isPending;
+  });
+}
+
+function isBirthdaySoon(birthDate) {
+  if (!birthDate) return false;
+  const today = new Date();
+  const parts = birthDate.split('-').map(Number);
+  if (parts.length < 3) return false;
+  const [, m, d] = parts;
+  const bdayThisYear = new Date(today.getFullYear(), m - 1, d);
+  const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const diff = Math.round((bdayThisYear - todayMidnight) / (1000 * 60 * 60 * 24));
+  return diff >= 0 && diff <= 7;
+}
+
+function getPaymentMethodBadge(method) {
+  const map = {
+    'Efectivo': 'bg-emerald-100 text-emerald-800',
+    'Tarjeta Débito': 'bg-sky-100 text-sky-800',
+    'Tarjeta Crédito': 'bg-purple-100 text-purple-800',
+    'Transferencia / Mercado Pago': 'bg-amber-100 text-amber-900'
+  };
+  return map[method] || 'bg-cream-200 text-charcoal-800';
+}
+
+function updateGlobalBadges() {
+  const inactiveCount = getInactiveClients().length;
+  const lowStockCount = getLowStockProducts().length;
+  const unreadNotifs = (db.notifications || []).filter(n => !n.read).length;
+  const total = inactiveCount + lowStockCount + unreadNotifs;
+
+  const badge = document.getElementById('header-alert-badge');
+  if (badge) {
+    if (total > 0) {
+      badge.textContent = total;
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  }
+}
+
+function closeModal() {
+  document.getElementById('modal-root').innerHTML = '';
+}
+
+function closeModalOnBackdrop(e) {
+  if (e.target === e.currentTarget) closeModal();
+}
+
+/* ============================================================================
+ * NAVEGACIÓN PRINCIPAL
+ * ============================================================================ */
+const NAV_ITEMS = [
+  {
+    id: 'agenda',
+    label: 'Agenda',
+    title: 'Agenda de Reservas',
+    icon: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/></svg>'
+  },
+  {
+    id: 'clientes',
+    label: 'Clientes',
+    title: 'Fichas de Clientes',
+    icon: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>'
+  },
+  {
+    id: 'caja',
+    label: 'Caja',
+    title: 'Caja y Cierre Diario',
+    icon: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z"/></svg>'
+  },
+  {
+    id: 'catalogo',
+    label: 'Catálogo',
+    title: 'Precios e Inventario',
+    icon: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"/></svg>'
+  },
+  {
+    id: 'config',
+    label: 'Equipo',
+    title: 'Profesionales y Alertas',
+    icon: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/></svg>'
+  }
+];
+
+function renderNavigation() {
+  const desktopNav = document.getElementById('desktop-nav');
+  const mobileNav = document.getElementById('mobile-nav-items');
+  if (!desktopNav || !mobileNav) return;
+  const lowStock = getLowStockProducts().length;
+  const inactive = getInactiveClients().length;
+  const pendingCash = getPendingTickets(getTodayStr()).length;
+
+  desktopNav.innerHTML = NAV_ITEMS.map(item => {
+    const active = uiState.activeTab === item.id;
+    let badgeHTML = '';
+    if (item.id === 'caja' && pendingCash > 0) {
+      badgeHTML = `<span class="ml-auto px-2 py-0.5 text-[11px] font-bold rounded-full ${active ? 'bg-charcoal-900 text-champagne-400' : 'bg-amber-400 text-charcoal-900'}">${pendingCash}</span>`;
+    } else if (item.id === 'catalogo' && lowStock > 0) {
+      badgeHTML = `<span class="ml-auto px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-500/20 text-amber-300">${lowStock}</span>`;
+    } else if (item.id === 'config' && inactive > 0) {
+      badgeHTML = `<span class="ml-auto px-2 py-0.5 text-[11px] font-bold rounded-full bg-terracotta-500 text-white">${inactive}</span>`;
+    }
+
+    return `
+      <button onclick="navigate('${item.id}')" class="w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm font-semibold transition ${
+        active
+          ? 'bg-champagne-500 text-charcoal-900 shadow-md shadow-champagne-500/10'
+          : 'text-stone-300 hover:bg-charcoal-800 hover:text-white'
+      }">
+        ${item.icon}
+        <span>${item.label}</span>
+        ${badgeHTML}
+      </button>
+    `;
+  }).join('');
+
+  mobileNav.innerHTML = NAV_ITEMS.map(item => {
+    const active = uiState.activeTab === item.id;
+    const cashCount = item.id === 'caja' ? pendingCash : 0;
+    const hasDot = (item.id === 'catalogo' && lowStock > 0) || (item.id === 'config' && inactive > 0);
+    return `
+      <button onclick="navigate('${item.id}')" class="relative flex flex-col items-center justify-center gap-1 transition ${
+        active ? 'text-champagne-400' : 'text-stone-400 hover:text-stone-200'
+      }">
+        <div class="relative p-1 rounded-xl ${active ? 'bg-champagne-400/15' : ''}">
+          ${item.icon}
+          ${cashCount > 0 ? `<span class="absolute -top-1 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-400 text-charcoal-900 text-[9px] font-extrabold flex items-center justify-center">${cashCount}</span>` : ''}
+          ${hasDot ? `<span class="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-terracotta-500"></span>` : ''}
+        </div>
+        <span class="text-[11px] font-semibold tracking-tight">${item.label}</span>
+      </button>
+    `;
+  }).join('');
+
+  const currentItem = NAV_ITEMS.find(i => i.id === uiState.activeTab);
+  if (currentItem) {
+    document.getElementById('header-subtitle').textContent = currentItem.title;
+    document.getElementById('desktop-page-title').textContent = currentItem.title;
+  }
+}
+
+function navigate(tabId, extra = {}) {
+  uiState.activeTab = tabId;
+  if (tabId !== 'clientes') uiState.selectedClientId = null;
+  Object.assign(uiState, extra);
+  renderNavigation();
+  renderCurrentView();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderCurrentView() {
+  const container = document.getElementById('app-view');
+  if (!container) return;
+  switch (uiState.activeTab) {
+    case 'agenda':
+      renderAgendaView(container);
+      break;
+    case 'clientes':
+      if (uiState.selectedClientId) {
+        renderClientDetailView(container, uiState.selectedClientId);
+      } else {
+        renderClientsListView(container);
+      }
+      break;
+    case 'caja':
+      renderCashView(container);
+      break;
+    case 'catalogo':
+      renderCatalogView(container);
+      break;
+    case 'config':
+      renderConfigView(container);
+      break;
+  }
+  updateGlobalBadges();
+}
+
+/* ============================================================================
+ * BANDEJA DE NOTIFICACIONES / ALERTAS RÁPIDAS
+ * ============================================================================ */
+function openNotificationsDrawer() {
+  const inactive = getInactiveClients();
+  const lowStock = getLowStockProducts();
+  const pendingCash = getPendingTickets();
+  const notifs = db.notifications || [];
+
+  document.getElementById('modal-root').innerHTML = `
+    <div class="fixed inset-0 bg-charcoal-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in" onclick="closeModalOnBackdrop(event)">
+      <div class="bg-cream-50 w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl max-h-[88vh] overflow-y-auto animate-slide-up" onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between pb-4 border-b border-cream-200">
+          <div>
+            <h3 class="font-serif text-2xl font-bold text-charcoal-900">Centro de Alertas</h3>
+            <p class="text-xs text-stone-500">Inactividad, stock bajo y recepción de caja</p>
+          </div>
+          <button onclick="closeModal()" class="p-2 rounded-full bg-cream-100 text-stone-600">✕</button>
+        </div>
+
+        <div class="space-y-4 mt-4">
+          <div class="grid grid-cols-3 gap-2.5 text-center">
+            <button onclick="closeModal(); navigate('caja')" class="p-3 rounded-2xl bg-amber-50 border border-amber-200 hover:bg-amber-100 transition">
+              <p class="font-serif text-2xl font-bold text-amber-900">${pendingCash.length}</p>
+              <p class="text-[11px] font-bold text-amber-800">En Caja</p>
+            </button>
+            <button onclick="closeModal(); navigate('config')" class="p-3 rounded-2xl bg-terracotta-50 border border-terracotta-100 hover:bg-terracotta-100 transition">
+              <p class="font-serif text-2xl font-bold text-terracotta-600">${inactive.length}</p>
+              <p class="text-[11px] font-bold text-terracotta-600">Inactivas</p>
+            </button>
+            <button onclick="closeModal(); navigate('catalogo', { catalogTab: 'inventory' })" class="p-3 rounded-2xl bg-cream-100 border border-cream-200 hover:bg-cream-200 transition">
+              <p class="font-serif text-2xl font-bold text-charcoal-900">${lowStock.length}</p>
+              <p class="text-[11px] font-bold text-stone-700">Stock Bajo</p>
+            </button>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-stone-500">Notificaciones Generadas</span>
+              ${notifs.length > 0 ? `<button onclick="clearNotifications()" class="text-xs font-bold text-champagne-600 hover:underline">Limpiar</button>` : ''}
+            </div>
+            ${notifs.length === 0 ? `
+              <p class="text-xs text-stone-400 bg-white p-4 rounded-2xl border border-cream-200 text-center">Sin notificaciones recientes.</p>
+            ` : notifs.map(n => `
+              <div class="p-3.5 rounded-2xl bg-white border border-cream-200">
+                <div class="flex items-center justify-between text-[11px] text-stone-400 mb-0.5">
+                  <strong class="text-charcoal-900">${escapeHTML(n.title)}</strong>
+                  <span>${formatDateES(n.date)}</span>
+                </div>
+                <p class="text-xs text-stone-600">${escapeHTML(n.message)}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function clearNotifications() {
+  db.notifications = [];
+  saveDB();
+  openNotificationsDrawer();
+}
+
+/* ============================================================================
+ * 1. AGENDA DE RESERVAS (DIARIA Y SEMANAL)
+ * ============================================================================ */
+function renderAgendaView(container) {
+  const { agendaMode, agendaDate, agendaProfFilter } = uiState;
+  const activeProfs = db.professionals.filter(p => p.active !== false);
+
+  let datesToShow = [agendaDate];
+  if (agendaMode === 'week') {
+    const [y, m, d] = agendaDate.split('-').map(Number);
+    const base = new Date(y, m - 1, d);
+    const dow = base.getDay();
+    const diffToMon = dow === 0 ? -6 : 1 - dow;
+    const monday = new Date(base);
+    monday.setDate(base.getDate() + diffToMon);
+    datesToShow = [];
+    for (let i = 0; i < 7; i++) {
+      const curr = new Date(monday);
+      curr.setDate(monday.getDate() + i);
+      datesToShow.push(`${curr.getFullYear()}-${String(curr.getMonth() + 1).padStart(2, '0')}-${String(curr.getDate()).padStart(2, '0')}`);
+    }
+  }
+
+  const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+  container.innerHTML = `
+    <div class="space-y-5 animate-fade-in">
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-cream-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div class="inline-flex p-1 rounded-2xl bg-cream-100 border border-cream-200">
+            <button onclick="setAgendaMode('day')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${agendaMode === 'day' ? 'bg-charcoal-900 text-cream-50 shadow-sm' : 'text-stone-600 hover:text-charcoal-900'}">
+              Vista Diaria
+            </button>
+            <button onclick="setAgendaMode('week')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${agendaMode === 'week' ? 'bg-charcoal-900 text-cream-50 shadow-sm' : 'text-stone-600 hover:text-charcoal-900'}">
+              Vista Semanal
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5 bg-cream-50 border border-cream-200 rounded-2xl px-2 py-1">
+            <button onclick="shiftAgendaDate(${agendaMode === 'day' ? -1 : -7})" class="p-2 rounded-xl hover:bg-cream-200 text-charcoal-800 transition" aria-label="Anterior">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
+            </button>
+            <input type="date" value="${agendaDate}" onchange="setAgendaDate(this.value)" class="bg-transparent text-xs sm:text-sm font-bold text-charcoal-900 px-1 focus:outline-none" />
+            <button onclick="shiftAgendaDate(${agendaMode === 'day' ? 1 : 7})" class="p-2 rounded-xl hover:bg-cream-200 text-charcoal-800 transition" aria-label="Siguiente">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+            </button>
+          </div>
+
+          <button onclick="setAgendaDate('${getTodayStr()}')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-cream-100 hover:bg-cream-200 text-charcoal-800 transition">
+            Hoy
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <select onchange="setAgendaProfFilter(this.value)" class="flex-1 sm:flex-none rounded-2xl border border-cream-200 bg-cream-50 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-charcoal-800 focus:outline-none focus:border-champagne-500">
+            <option value="all" ${agendaProfFilter === 'all' ? 'selected' : ''}>Todas las profesionales</option>
+            ${activeProfs.map(p => `<option value="${p.id}" ${agendaProfFilter === p.id ? 'selected' : ''}>${escapeHTML(p.name)}</option>`).join('')}
+          </select>
+
+          <button onclick="openAppointmentModal(null, '${agendaDate}')" class="py-2.5 px-4 sm:px-5 rounded-2xl bg-champagne-500 hover:bg-champagne-600 text-charcoal-900 font-bold text-xs sm:text-sm shadow-sm flex items-center gap-2 transition active:scale-95 shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+            <span>Nuevo Turno</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="${agendaMode === 'week' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-3'}">
+        ${datesToShow.map(dateStr => {
+          const [y, m, d] = dateStr.split('-').map(Number);
+          const dateObj = new Date(y, m - 1, d);
+          const dayLabel = `${dayNames[dateObj.getDay()]} ${d}/${m}`;
+          const isToday = dateStr === getTodayStr();
+
+          const dayAppointments = db.appointments
+            .filter(a => a.date === dateStr)
+            .filter(a => agendaProfFilter === 'all' || a.professionalId === agendaProfFilter)
+            .sort((a, b) => a.time.localeCompare(b.time));
+
+          if (agendaMode === 'day') {
+            if (dayAppointments.length === 0) {
+              return `
+                <div class="bg-white rounded-3xl p-10 text-center border border-cream-200">
+                  <div class="w-14 h-14 rounded-2xl bg-cream-100 text-champagne-600 mx-auto flex items-center justify-center mb-3">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/></svg>
+                  </div>
+                  <h3 class="font-serif text-xl font-bold text-charcoal-900">Agenda libre para este día</h3>
+                  <p class="text-sm text-stone-500 mt-1">No hay turnos agendados el ${formatDateES(dateStr)}.</p>
+                  <button onclick="openAppointmentModal(null, '${dateStr}')" class="mt-4 px-5 py-2.5 rounded-2xl bg-charcoal-900 text-cream-50 text-sm font-semibold hover:bg-charcoal-800 transition">
+                    + Agendar Turno
+                  </button>
+                </div>
+              `;
+            }
+            return dayAppointments.map(apt => renderAppointmentCard(apt, false)).join('');
+          }
+
+          return `
+            <div class="bg-white rounded-3xl border ${isToday ? 'border-champagne-500 ring-2 ring-champagne-400/20' : 'border-cream-200'} overflow-hidden flex flex-col">
+              <div class="px-4 py-3 ${isToday ? 'bg-charcoal-900 text-cream-50' : 'bg-cream-100 text-charcoal-900'} flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-sm">${dayLabel}</span>
+                  ${isToday ? '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-champagne-500 text-charcoal-900">Hoy</span>' : ''}
+                </div>
+                <button onclick="openAppointmentModal(null, '${dateStr}')" class="p-1.5 rounded-lg ${isToday ? 'hover:bg-charcoal-800 text-champagne-400' : 'hover:bg-cream-200 text-charcoal-800'}" title="Agregar turno este día">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                </button>
+              </div>
+              <div class="p-3 space-y-2.5 flex-1">
+                ${dayAppointments.length === 0
+                  ? `<p class="text-xs text-stone-400 text-center py-6">Sin turnos</p>`
+                  : dayAppointments.map(apt => renderAppointmentCard(apt, true)).join('')
+                }
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderAppointmentCard(apt, compact = false) {
+  const client = db.clients.find(c => c.id === apt.clientId);
+  const prof = db.professionals.find(p => p.id === apt.professionalId);
+  const serviceNames = (apt.serviceIds || [])
+    .map(sid => db.services.find(s => s.id === sid)?.name)
+    .filter(Boolean);
+  const statusObj = APPOINTMENT_STATUSES.find(s => s.id === (apt.status || 'confirmed')) || APPOINTMENT_STATUSES[0];
+
+  if (compact) {
+    return `
+      <div class="p-3 rounded-2xl bg-cream-50 border border-cream-200 hover:border-champagne-400 transition">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="px-2.5 py-0.5 rounded-lg bg-charcoal-900 text-champagne-400 font-bold text-xs">${escapeHTML(apt.time)}</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusObj.badge}">${escapeHTML(statusObj.label)}</span>
+        </div>
+        <div class="flex items-center gap-2.5 cursor-pointer" onclick="openClientFromAgenda('${client?.id || ''}')">
+          ${getClientAvatarHTML(client, 'w-9 h-9 text-xs')}
+          <div class="min-w-0 flex-1">
+            <p class="font-bold text-sm text-charcoal-900 truncate">${client ? escapeHTML(`${client.firstName} ${client.lastName}`) : 'Clienta'}</p>
+            <p class="text-xs text-stone-500 truncate">${serviceNames.length ? escapeHTML(serviceNames.join(' + ')) : 'Servicio general'}</p>
+          </div>
+        </div>
+        <p class="text-[11px] font-semibold text-stone-500 mt-1.5 truncate">Prof: ${escapeHTML(prof?.name || 'Sin asignar')}</p>
+        <div class="mt-2 pt-2 border-t border-cream-200 flex items-center justify-between gap-1">
+          <button onclick="generateTicketFromAppointment('${apt.id}')" class="text-[11px] font-bold text-champagne-600 hover:text-charcoal-900">
+            Generar Ticket →
+          </button>
+          <div class="flex items-center gap-1">
+            <button onclick="openAppointmentModal('${apt.id}')" class="p-1 text-stone-500 hover:text-charcoal-900" title="Editar">✎</button>
+            <button onclick="deleteAppointment('${apt.id}')" class="p-1 text-stone-400 hover:text-red-600" title="Eliminar">✕</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="bg-white rounded-3xl p-4 sm:p-5 border border-cream-200 shadow-sm hover:border-champagne-400 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-start sm:items-center gap-3.5">
+        <div class="px-3.5 py-2.5 rounded-2xl bg-charcoal-900 text-champagne-400 font-bold text-base sm:text-lg text-center shrink-0 min-w-[76px]">
+          ${escapeHTML(apt.time)}
+        </div>
+        <div class="cursor-pointer" onclick="openClientFromAgenda('${client?.id || ''}')">
+          ${getClientAvatarHTML(client, 'w-12 h-12 text-sm')}
+        </div>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h4 onclick="openClientFromAgenda('${client?.id || ''}')" class="font-bold text-base sm:text-lg text-charcoal-900 hover:text-champagne-600 cursor-pointer truncate">
+              ${client ? escapeHTML(`${client.firstName} ${client.lastName}`) : 'Clienta no encontrada'}
+            </h4>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold text-white" style="background-color: ${prof?.color || '#78716C'}">
+              ${escapeHTML(prof?.name || 'Sin asignar')}
+            </span>
+            <select onchange="changeAppointmentStatus('${apt.id}', this.value)" class="px-2.5 py-0.5 rounded-full text-xs font-bold border-0 cursor-pointer focus:outline-none ${statusObj.badge}">
+              ${APPOINTMENT_STATUSES.map(st => `<option value="${st.id}" ${(apt.status || 'confirmed') === st.id ? 'selected' : ''}>${st.label}</option>`).join('')}
+            </select>
+          </div>
+          <div class="flex flex-wrap gap-1.5 mt-1.5">
+            ${serviceNames.map(name => `<span class="px-2.5 py-0.5 rounded-lg bg-cream-100 text-charcoal-800 text-xs font-medium">${escapeHTML(name)}</span>`).join('')}
+          </div>
+          ${apt.notes ? `<p class="text-xs text-stone-500 mt-1.5 italic">"${escapeHTML(apt.notes)}"</p>` : ''}
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-3 sm:pt-0 border-t sm:border-t-0 border-cream-100">
+        <button onclick="generateTicketFromAppointment('${apt.id}')" class="px-4 py-2.5 rounded-2xl bg-champagne-500/25 hover:bg-champagne-500 text-charcoal-900 font-bold text-xs sm:text-sm transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"/></svg>
+          Generar Ticket
+        </button>
+        <button onclick="openAppointmentModal('${apt.id}')" class="p-2.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-charcoal-800 transition" title="Editar turno">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z"/></svg>
+        </button>
+        <button onclick="deleteAppointment('${apt.id}')" class="p-2.5 rounded-xl bg-cream-100 hover:bg-red-100 text-stone-500 hover:text-red-600 transition" title="Eliminar turno">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function setAgendaMode(mode) { uiState.agendaMode = mode; renderCurrentView(); }
+function setAgendaDate(date) { if (date) { uiState.agendaDate = date; renderCurrentView(); } }
+function shiftAgendaDate(days) { uiState.agendaDate = addDaysStr(uiState.agendaDate, days); renderCurrentView(); }
+function setAgendaProfFilter(profId) { uiState.agendaProfFilter = profId; renderCurrentView(); }
+function openClientFromAgenda(clientId) { if (clientId) navigate('clientes', { selectedClientId: clientId }); }
+
+function changeAppointmentStatus(aptId, status) {
+  const apt = db.appointments.find(a => a.id === aptId);
+  if (!apt) return;
+  apt.status = status;
+  saveDB();
+  showToast('Estado del turno actualizado');
+  renderCurrentView();
+}
+
+function deleteAppointment(id) {
+  db.appointments = db.appointments.filter(a => a.id !== id);
+  saveDB();
+  showToast('Turno eliminado de la agenda');
+  renderCurrentView();
+}
+
+function generateTicketFromAppointment(aptId) {
+  const apt = db.appointments.find(a => a.id === aptId);
+  if (!apt) return;
+  apt.status = 'completed';
+  saveDB();
+
+  const prefillItems = (apt.serviceIds || []).map(sid => {
+    const srv = db.services.find(s => s.id === sid);
+    return srv ? { type: 'service', refId: srv.id, name: srv.name, price: srv.price, qty: 1 } : null;
+  }).filter(Boolean);
+
+  openTicketModal({
+    clientId: apt.clientId,
+    professionalId: apt.professionalId,
+    items: prefillItems
+  });
+}
+
+function openAppointmentModal(aptId = null, defaultDate = null) {
+  const existing = aptId ? db.appointments.find(a => a.id === aptId) : null;
+  const selectedServices = new Set(existing ? existing.serviceIds : []);
+  const activeProfs = db.professionals.filter(p => p.active !== false);
+
+  document.getElementById('modal-root').innerHTML = `
+    <div class="fixed inset-0 bg-charcoal-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in" onclick="closeModalOnBackdrop(event)">
+      <div class="bg-cream-50 w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto animate-slide-up" onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between pb-4 border-b border-cream-200">
+          <h3 class="font-serif text-2xl font-bold text-charcoal-900">${existing ? 'Editar Turno' : 'Agendar Nuevo Turno'}</h3>
+          <button onclick="closeModal()" class="p-2 rounded-full bg-cream-100 text-stone-600 hover:text-charcoal-900">✕</button>
+        </div>
+
+        <form onsubmit="saveAppointmentForm(event, '${existing ? existing.id : ''}')" class="space-y-4 mt-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">Fecha</label>
+              <input type="date" id="apt-date" required value="${existing ? existing.date : (defaultDate || uiState.agendaDate)}" class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-semibold focus:outline-none focus:border-champagne-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">Hora</label>
+              <input type="time" id="apt-time" required value="${existing ? existing.time : '10:00'}" class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-semibold focus:outline-none focus:border-champagne-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">Clienta</label>
+              <select id="apt-client" required class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-semibold focus:outline-none focus:border-champagne-500">
+                ${db.clients.map(c => `<option value="${c.id}" ${existing?.clientId === c.id ? 'selected' : ''}>${escapeHTML(`${c.firstName} ${c.lastName}`)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">Estado</label>
+              <select id="apt-status" class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-semibold focus:outline-none focus:border-champagne-500">
+                ${APPOINTMENT_STATUSES.map(st => `<option value="${st.id}" ${(existing?.status || 'confirmed') === st.id ? 'selected' : ''}>${st.label}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">Profesional Responsable</label>
+            <select id="apt-prof" required class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-semibold focus:outline-none focus:border-champagne-500">
+              ${activeProfs.map(p => `<option value="${p.id}" ${existing?.professionalId === p.id ? 'selected' : ''}>${escapeHTML(p.name)} — ${escapeHTML(p.role)}</option>`).join('')}
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">Servicios a Realizar</label>
+            <div class="grid grid-cols-1 gap-2 max-h-40 overflow-y-auto p-2 rounded-2xl bg-white border border-cream-200">
+              ${db.services.map(s => `
+                <label class="flex items-center justify-between p-2.5 rounded-xl hover:bg-cream-50 cursor-pointer">
+                  <div class="flex items-center gap-2.5">
+                    <input type="checkbox" name="apt-services" value="${s.id}" ${selectedServices.has(s.id) ? 'checked' : ''} class="w-4 h-4 accent-champagne-600 rounded" />
+                    <span class="text-sm font-medium text-charcoal-900">${escapeHTML(s.name)}</span>
+                  </div>
+                  <span class="text-xs font-bold text-stone-500">${formatCurrency(s.price)}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">Notas del Turno</label>
+            <input type="text" id="apt-notes" placeholder="Ej. Retoque de raíz, alergias..." value="${escapeHTML(existing?.notes || '')}" class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm focus:outline-none focus:border-champagne-500" />
+          </div>
+
+          <div class="flex gap-3 pt-2">
+            <button type="button" onclick="closeModal()" class="flex-1 py-3.5 rounded-2xl bg-cream-200 text-charcoal-800 font-bold text-sm">Cancelar</button>
+            <button type="submit" class="flex-1 py-3.5 rounded-2xl bg-charcoal-900 text-champagne-400 font-bold text-sm shadow-lg">Guardar Turno</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+}
+
+function saveAppointmentForm(e, existingId) {
+  e.preventDefault();
+  const date = document.getElementById('apt-date').value;
+  const time = document.getElementById('apt-time').value;
+  const clientId = document.getElementById('apt-client').value;
+  const status = document.getElementById('apt-status').value;
+  const professionalId = document.getElementById('apt-prof').value;
+  const notes = document.getElementById('apt-notes').value.trim();
+  const serviceIds = Array.from(document.querySelectorAll('input[name="apt-services"]:checked')).map(el => el.value);
+
+  if (existingId) {
+    const idx = db.appointments.findIndex(a => a.id === existingId);
+    if (idx !== -1) {
+      db.appointments[idx] = { ...db.appointments[idx], date, time, clientId, status, professionalId, serviceIds, notes };
+    }
+    showToast('Turno actualizado');
+  } else {
+    db.appointments.push({
+      id: 'apt-' + Date.now(),
+      date,
+      time,
+      clientId,
+      status,
+      professionalId,
+      serviceIds,
+      notes
+    });
+    showToast('Turno agendado');
+  }
+
+  uiState.agendaDate = date;
+  saveDB();
+  closeModal();
+  renderCurrentView();
+}
+
+/* ============================================================================
+ * 2. FICHA DE CLIENTE + FOTO + COLOR + RECOMENDADOS + HISTORIAL
+ * ============================================================================ */
+function renderClientsListView(container) {
+  const query = uiState.clientSearch.toLowerCase().trim();
+  const inactiveIds = new Set(getInactiveClients().map(c => c.id));
+
+  const filtered = db.clients.filter(c => {
+    const fullName = `${c.firstName} ${c.lastName}`.toLowerCase();
+    return fullName.includes(query) || (c.phone || '').includes(query);
+  });
+
+  container.innerHTML = `
+    <div class="space-y-5 animate-fade-in">
+      <div class="flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <svg class="w-5 h-5 text-stone-400 absolute left-4 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+          <input
+            type="text"
+            value="${escapeHTML(uiState.clientSearch)}"
+            oninput="updateClientSearch(this.value)"
+            placeholder="Buscar clienta por nombre, apellido o teléfono..."
+            class="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-white border border-cream-200 text-sm font-medium focus:outline-none focus:border-champagne-500 shadow-sm"
+          />
+        </div>
+        <button onclick="openClientFormModal()" class="py-3.5 px-5 rounded-2xl bg-charcoal-900 hover:bg-charcoal-800 text-champagne-400 font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition active:scale-95 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.766z"/></svg>
+          Nueva Clienta
+        </button>
+      </div>
+
+      ${filtered.length === 0 ? `
+        <div class="bg-white rounded-3xl p-10 text-center border border-cream-200">
+          <p class="font-serif text-xl font-bold text-charcoal-900">No se encontraron clientas</p>
+          <p class="text-sm text-stone-500 mt-1">Probá con otro nombre o creá una ficha nueva.</p>
+        </div>
+      ` : `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${filtered.map(c => {
+            const isInactive = inactiveIds.has(c.id);
+            const bday = isBirthdaySoon(c.birthDate);
+            const lastVisit = getClientLastVisit(c.id);
+            return `
+              <div onclick="selectClient('${c.id}')" class="bg-white rounded-3xl p-4 sm:p-5 border border-cream-200 hover:border-champagne-500 shadow-sm cursor-pointer transition active:scale-[0.99] flex flex-col justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                  ${getClientAvatarHTML(c, 'w-14 h-14 text-base')}
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <h3 class="font-bold text-base text-charcoal-900 truncate">${escapeHTML(`${c.firstName} ${c.lastName}`)}</h3>
+                      ${bday ? `<span title="Cumpleaños próximo" class="text-sm">🎂</span>` : ''}
+                    </div>
+                    <p class="text-xs text-stone-500 mt-0.5">${escapeHTML(c.phone || 'Sin teléfono')}</p>
+                    <div class="flex flex-wrap gap-1.5 mt-2">
+                      ${isInactive
+                        ? `<span class="px-2 py-0.5 rounded-full bg-terracotta-100 text-terracotta-600 text-[10px] font-bold">Inactiva</span>`
+                        : `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">Activa</span>`
+                      }
+                      <span class="px-2 py-0.5 rounded-full bg-cream-100 text-stone-600 text-[10px] font-semibold">
+                        ${(c.colorRecords || []).length} coloraciones
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div class="pt-3 border-t border-cream-100 flex items-center justify-between text-xs text-stone-500">
+                  <span>Última visita: <strong class="text-charcoal-800">${lastVisit ? formatDateES(lastVisit) : 'Sin visitas'}</strong></span>
+                  <span class="font-bold text-champagne-600">Abrir ficha →</span>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `}
+    </div>
+  `;
+}
+
+function updateClientSearch(val) {
+  uiState.clientSearch = val;
+  renderCurrentView();
+  const input = document.querySelector('input[placeholder^="Buscar clienta"]');
+  if (input) {
+    input.focus();
+    input.setSelectionRange(val.length, val.length);
+  }
+}
+
+function selectClient(clientId) {
+  uiState.selectedClientId = clientId;
+  uiState.clientDetailTab = 'color';
+  renderCurrentView();
+}
+
+function renderClientDetailView(container, clientId) {
+  const client = db.clients.find(c => c.id === clientId);
+  if (!client) {
+    uiState.selectedClientId = null;
+    renderClientsListView(container);
+    return;
+  }
+
+  const clientTickets = db.tickets
+    .filter(t => t.clientId === client.id)
+    .sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+
+  const bdaySoon = isBirthdaySoon(client.birthDate);
+  const cleanPhone = (client.phone || '').replace(/\D/g, '');
+
+  container.innerHTML = `
+    <div class="space-y-5 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <button onclick="selectClient(null)" class="inline-flex items-center gap-2 text-sm font-bold text-stone-600 hover:text-charcoal-900 py-1.5 px-3 rounded-xl hover:bg-cream-200/60 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>
+          Volver a Clientas
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button onclick="openClientFormModal('${client.id}')" class="px-3.5 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-charcoal-900 text-xs font-bold transition">
+            Editar Perfil
+          </button>
+          <button onclick="deleteClient('${client.id}')" class="p-2 rounded-xl bg-cream-100 hover:bg-red-100 text-stone-500 hover:text-red-600 transition" title="Eliminar clienta">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-cream-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div class="flex items-center gap-4">
+          <div class="relative">
+            ${getClientAvatarHTML(client, 'w-20 h-20 sm:w-24 sm:h-24 text-2xl')}
+            <label for="quick-photo-input" class="absolute -bottom-1 -right-1 w-9 h-9 rounded-full bg-charcoal-900 text-champagne-400 border-2 border-white flex items-center justify-center cursor-pointer shadow-md hover:scale-105 transition" title="Tomar foto con cámara">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/></svg>
+            </label>
+            <input id="quick-photo-input" type="file" accept="image/*" capture="user" class="hidden" onchange="updateClientQuickPhoto('${client.id}', this)" />
+          </div>
+
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-charcoal-900">${escapeHTML(`${client.firstName} ${client.lastName}`)}</h2>
+              ${bdaySoon ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">🎂 ¡Cumpleaños cerca!</span>` : ''}
+            </div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-xs sm:text-sm text-stone-600">
+              <span>📞 ${escapeHTML(client.phone || 'Sin teléfono')}</span>
+              <span>🎂 Nacimiento: <strong>${client.birthDate ? formatDateES(client.birthDate) : 'No registrado'}</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap sm:flex-col gap-2">
+          <button onclick="openTicketModal({ clientId: '${client.id}' })" class="flex-1 sm:flex-none py-3 px-5 rounded-2xl bg-champagne-500 hover:bg-champagne-600 text-charcoal-900 font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition active:scale-95">
+            + Nuevo Ticket
+          </button>
+          ${cleanPhone ? `
+            <div class="flex gap-2 flex-1 sm:flex-none">
+              <a href="tel:${cleanPhone}" class="flex-1 py-2.5 px-3.5 rounded-2xl bg-cream-100 hover:bg-cream-200 text-charcoal-900 font-bold text-xs text-center transition">
+                Llamar
+              </a>
+              <a href="https://wa.me/${cleanPhone}" target="_blank" rel="noopener" class="flex-1 py-2.5 px-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs text-center transition">
+                WhatsApp
+              </a>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-cream-100 border border-cream-200">
+        <button onclick="setClientDetailTab('color')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition ${uiState.clientDetailTab === 'color' ? 'bg-charcoal-900 text-cream-50 shadow-sm' : 'text-stone-600 hover:text-charcoal-900'}">
+          🎨 Planilla de Color
+        </button>
+        <button onclick="setClientDetailTab('products')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition ${uiState.clientDetailTab === 'products' ? 'bg-charcoal-900 text-cream-50 shadow-sm' : 'text-stone-600 hover:text-charcoal-900'}">
+          ✨ Recomendados
+        </button>
+        <button onclick="setClientDetailTab('history')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition ${uiState.clientDetailTab === 'history' ? 'bg-charcoal-900 text-cream-50 shadow-sm' : 'text-stone-600 hover:text-charcoal-900'}">
+          🧾 Historial (${clientTickets.length})
+        </button>
+      </div>
+
+      ${uiState.clientDetailTab === 'color' ? renderClientColorTab(client) : ''}
+      ${uiState.clientDetailTab === 'products' ? renderClientProductsTab(client) : ''}
+      ${uiState.clientDetailTab === 'history' ? renderClientHistoryTab(clientTickets) : ''}
+    </div>
+  `;
+}
+
+function setClientDetailTab(tab) { uiState.clientDetailTab = tab; renderCurrentView(); }
+
+function updateClientQuickPhoto(clientId, inputEl) {
+  const file = inputEl.files?.[0];
+  if (!file) return;
+  processImageFile(file, (dataUrl) => {
+    const client = db.clients.find(c => c.id === clientId);
+    if (client) {
+      client.photo = dataUrl;
+      saveDB();
+      showToast('Foto de perfil actualizada');
+      renderCurrentView();
+    }
+  });
+}
+
+function renderClientColorTab(client) {
+  const records = [...(client.colorRecords || [])].sort((a, b) => b.date.localeCompare(a.date));
+
+  return `
+    <div class="space-y-5">
+      <form onsubmit="addColorRecord(event, '${client.id}')" class="bg-white rounded-3xl p-5 border border-cream-200 shadow-sm space-y-3.5">
+        <h3 class="font-serif text-xl font-bold text-charcoal-900">Registrar Nueva Coloración</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">Fecha del Servicio</label>
+            <input type="date" id="color-date" required value="${getTodayStr()}" class="w-full rounded-2xl border border-cream-200 bg-cream-50 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-champagne-500" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">Tono / Fórmula Utilizada</label>
+            <input type="text" id="color-formula" required placeholder="Ej. Raíz 7.1 + 20 vol (35 min) | Baño 9.21 + 10 vol" class="w-full rounded-2xl border border-cream-200 bg-cream-50 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-champagne-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">Observaciones</label>
+          <input type="text" id="color-notes" placeholder="Resultado, tiempo, protectores usados..." class="w-full rounded-2xl border border-cream-200 bg-cream-50 px-3.5 py-2.5 text-sm focus:outline-none focus:border-champagne-500" />
+        </div>
+        <div class="flex justify-end">
+          <button type="submit" class="py-2.5 px-5 rounded-2xl bg-charcoal-900 text-champagne-400 font-bold text-xs sm:text-sm hover:bg-charcoal-800 transition">
+            + Guardar en Planilla
+          </button>
+        </div>
+      </form>
+
+      <div class="space-y-3">
+        ${records.length === 0 ? `
+          <div class="bg-white rounded-3xl p-8 text-center border border-cream-200 text-stone-500 text-sm">
+            Aún no hay fórmulas registradas para esta clienta.
+          </div>
+        ` : records.map(rec => `
+          <div class="bg-white rounded-3xl p-5 border border-cream-200 shadow-sm relative pl-6 before:content-[''] before:absolute before:left-0 before:top-5 before:bottom-5 before:w-1.5 before:rounded-r-full before:bg-champagne-500">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-lg bg-cream-100 text-champagne-600 font-bold text-xs mb-1.5">
+                  ${formatDateES(rec.date)}
+                </span>
+                <p class="font-bold text-base text-charcoal-900">${escapeHTML(rec.formula)}</p>
+                ${rec.notes ? `<p class="text-sm text-stone-600 mt-1.5">${escapeHTML(rec.notes)}</p>` : ''}
+              </div>
+              <button onclick="deleteColorRecord('${client.id}', '${rec.id}')" class="p-2 text-stone-400 hover:text-red-600 rounded-xl" title="Eliminar registro">✕</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function addColorRecord(e, clientId) {
+  e.preventDefault();
+  const date = document.getElementById('color-date').value;
+  const formula = document.getElementById('color-formula').value.trim();
+  const notes = document.getElementById('color-notes').value.trim();
+  const client = db.clients.find(c => c.id === clientId);
+  if (!client) return;
+
+  if (!Array.isArray(client.colorRecords)) client.colorRecords = [];
+  client.colorRecords.unshift({ id: 'col-' + Date.now(), date, formula, notes });
+  saveDB();
+  showToast('Coloración agregada al histórico');
+  renderCurrentView();
+}
+
+function deleteColorRecord(clientId, recordId) {
+  const client = db.clients.find(c => c.id === clientId);
+  if (!client) return;
+  client.colorRecords = (client.colorRecords || []).filter(r => r.id !== recordId);
+  saveDB();
+  showToast('Registro eliminado');
+  renderCurrentView();
+}
+
+function renderClientProductsTab(client) {
+  const recs = client.recommendedProducts || [];
+
+  const initialRecMatchesHtml = (() => {
+    const t = (recommendedBarcodeFilter || '').trim();
+    if (!t) return '';
+    const matches = findRecommendedClientsByBarcode(t);
+    if (matches.length === 0) {
+      return `<div class="p-3.5 rounded-2xl bg-cream-50 border border-cream-200 text-xs text-stone-500">No se encontraron clientas con producto recomendado coincidente para <strong>${escapeHTML(t)}</strong>.</div>`;
+    }
+    return `
+      <div class="space-y-2 pt-1">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-champagne-600">Clientas con producto recomendado (${matches.length})</p>
+        ${matches.map(m => `
+          <div onclick="selectClient('${m.client.id}'); setClientDetailTab('products');" class="p-3 rounded-2xl bg-cream-50 hover:bg-cream-100 border border-cream-200 cursor-pointer transition flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${getClientAvatarHTML(m.client, 'w-9 h-9 text-xs')}
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-charcoal-900 truncate">${escapeHTML(`${m.client.firstName} ${m.client.lastName}`)}</p>
+                <p class="text-xs text-stone-600 truncate"><strong>${escapeHTML(m.product?.name || 'Producto')}</strong> ${m.product?.barcode ? `<span class="font-mono text-[11px] text-stone-500">[${escapeHTML(m.product.barcode)}]</span>` : ''}</p>
+                <p class="text-[11px] text-stone-500 truncate">💡 ${escapeHTML(m.rec.note || '')}</p>
+              </div>
+            </div>
+            <span class="text-xs font-bold text-champagne-600 shrink-0">Ver ficha →</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  })();
+
+  return `
+    <div class="space-y-5">
+      <div class="bg-white rounded-3xl p-5 border border-cream-200 shadow-sm space-y-2.5">
+        <label class="block text-xs font-bold uppercase tracking-wider text-stone-500">Buscar Recomendados a Clientas por Código de Barras</label>
+        <div class="flex gap-2">
+          <input
+            type="text"
+            id="rec-barcode-search-input"
+            value="${escapeHTML(recommendedBarcodeFilter)}"
+            oninput="updateRecommendedBarcodeSearch(this.value)"
+            placeholder="Escaneá o escribí código de barras (ej. 7790001001015)..."
+            class="flex-1 rounded-2xl border border-cream-200 bg-cream-50 px-3.5 py-2.5 text-sm font-mono font-semibold focus:outline-none focus:border-champagne-500"
+          />
+          <button type="button" onclick="triggerScanRecommendedBarcode()" class="px-4 py-2.5 rounded-2xl bg-charcoal-900 hover:bg-charcoal-800 text-champagne-400 font-bold text-xs sm:text-sm shrink-0 transition">
+            📷 Escanear
+          </button>
+          ${recommendedBarcodeFilter ? `<button type="button" onclick="recommendedBarcodeFilter=''; renderCurrentView();" class="px-3 py-2.5 rounded-2xl bg-cream-100 hover:bg-cream-200 text-xs font-bold text-stone-700 shrink-0">Limpiar</button>` : ''}
+        </div>
+        <div id="rec-barcode-results">${initialRecMatchesHtml}</div>
+      </div>
+
+      <form onsubmit="addRecommendedProduct(event, '${client.id}')" class="bg-white rounded-3xl p-5 border border-cream-200 shadow-sm space-y-3.5">
+        <h3 class="font-serif text-xl font-bold text-charcoal-900">Recomendar Producto del Inventario</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">Producto</label>
+            <select id="rec-product-id" required class="w-full rounded-2xl border border-cream-200 bg-cream-50 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-champagne-500">
+              <option value="">Seleccionar producto...</option>
+              ${db.products.map(p => `<option value="${p.id}">${escapeHTML(p.name)} (${formatCurrency(p.price)} • Stock: ${p.stock})</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">Nota Personalizada</label>
+            <input type="text" id="rec-note" required placeholder="Ej. Usar 2 veces por semana en duchas" class="w-full rounded-2xl border border-cream-200 bg-cream-50 px-3.5 py-2.5 text-sm focus:outline-none focus:border-champagne-500" />
+          </div>
+        </div>
+        <div class="flex justify-end">
+          <button type="submit" class="py-2.5 px-5 rounded-2xl bg-charcoal-900 text-champagne-400 font-bold text-xs sm:text-sm hover:bg-charcoal-800 transition">
+            + Marcar como Recomendado
+          </button>
+        </div>
+      </form>
+
+      <div class="space-y-3">
+        ${recs.length === 0 ? `
+          <div class="bg-white rounded-3xl p-8 text-center border border-cream-200 text-stone-500 text-sm">
+            No hay productos recomendados para esta clienta.
+          </div>
+        ` : recs.map(rec => {
+          const prod = db.products.find(p => p.id === rec.productId);
+          return `
+            <div class="bg-white rounded-3xl p-4 sm:p-5 border border-cream-200 shadow-sm flex items-start justify-between gap-4">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-base text-charcoal-900">${prod ? escapeHTML(prod.name) : 'Producto eliminado'}</span>
+                  ${prod ? `<span class="px-2.5 py-0.5 rounded-full bg-cream-100 text-champagne-600 font-bold text-xs">${formatCurrency(prod.price)}</span>` : ''}
+                  ${prod ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${Number(prod.stock) <= Number(prod.minStock) ? 'bg-amber-100 text-amber-900' : 'bg-emerald-50 text-emerald-700'}">Stock: ${prod.stock}</span>` : ''}
+                </div>
+                <p class="text-sm text-stone-600 mt-1.5 bg-cream-50 px-3 py-2 rounded-xl border border-cream-200/70">
+                  💡 ${escapeHTML(rec.note)}
+                </p>
+              </div>
+              <button onclick="deleteRecommendedProduct('${client.id}', '${rec.id}')" class="p-2 text-stone-400 hover:text-red-600 rounded-xl shrink-0">✕</button>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function addRecommendedProduct(e, clientId) {
+  e.preventDefault();
+  const productId = document.getElementById('rec-product-id').value;
+  const note = document.getElementById('rec-note').value.trim();
+  const client = db.clients.find(c => c.id === clientId);
+  if (!client || !productId) return;
+
+  if (!Array.isArray(client.recommendedProducts)) client.recommendedProducts = [];
+  client.recommendedProducts.unshift({ id: 'rec-' + Date.now(), productId, note });
+  saveDB();
+  showToast('Producto recomendado guardado');
+  renderCurrentView();
+}
+
+function deleteRecommendedProduct(clientId, recId) {
+  const client = db.clients.find(c => c.id === clientId);
+  if (!client) return;
+  client.recommendedProducts = (client.recommendedProducts || []).filter(r => r.id !== recId);
+  saveDB();
+  showToast('Recomendación eliminada');
+  renderCurrentView();
+}
+
+function renderClientHistoryTab(tickets) {
+  if (tickets.length === 0) {
+    return `
+      <div class="bg-white rounded-3xl p-8 text-center border border-cream-200 text-stone-500 text-sm">
+        Esta clienta aún no tiene visitas/tickets registrados.
+      </div>
+    `;
+  }
+
+  return `
+    <div class="space-y-3">
+      ${tickets.map(t => {
+        const prof = db.professionals.find(p => p.id === t.professionalId);
+        const isPending = (t.status || 'paid') === 'pending';
+        return `
+          <div class="bg-white rounded-3xl p-4 sm:p-5 border border-cream-200 shadow-sm">
+            <div class="flex items-center justify-between pb-3 border-b border-cream-100 gap-2">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-sm text-charcoal-900">${formatDateES(t.date)} • ${escapeHTML(t.time)}</span>
+                  ${isPending
+                    ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">Pendiente de cobro</span>`
+                    : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getPaymentMethodBadge(t.paymentMethod)}">${escapeHTML(t.paymentMethod || 'Cobrado')}</span>`
+                  }
+                </div>
+                <span class="text-xs text-stone-500">Profesional: <strong>${escapeHTML(prof?.name || 'N/A')}</strong></span>
+              </div>
+              <span class="font-bold text-base text-champagne-600">${formatCurrency(t.total)}</span>
+            </div>
+            <ul class="mt-3 space-y-1.5">
+              ${t.items.map(it => `
+                <li class="flex justify-between text-xs sm:text-sm text-stone-700">
+                  <span>${it.qty > 1 ? `${it.qty}x ` : ''}${escapeHTML(it.name)}</span>
+                  <span class="font-semibold">${formatCurrency(it.price * (it.qty || 1))}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+let tempClientPhoto = '';
+
+function openClientFormModal(clientId = null) {
+  const existing = clientId ? db.clients.find(c => c.id === clientId) : null;
+  tempClientPhoto = existing?.photo || '';
+
+  document.getElementById('modal-root').innerHTML = `
+    <div class="fixed inset-0 bg-charcoal-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in" onclick="closeModalOnBackdrop(event)">
+      <div class="bg-cream-50 w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto animate-slide-up" onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between pb-4 border-b border-cream-200">
+          <h3 class="font-serif text-2xl font-bold text-charcoal-900">${existing ? 'Editar Ficha de Clienta' : 'Nueva Clienta'}</h3>
+          <button onclick="closeModal()" class="p-2 rounded-full bg-cream-100 text-stone-600">✕</button>
+        </div>
+
+        <form onsubmit="saveClientForm(event, '${existing ? existing.id : ''}')" class="space-y-4 mt-4">
+          <div class="flex flex-col items-center gap-3 p-4 rounded-2xl bg-white border border-cream-200">
+            <div id="modal-photo-preview">
+              ${tempClientPhoto
+                ? `<img src="${tempClientPhoto}" class="w-24 h-24 rounded-full object-cover border-2 border-champagne-500" />`
+                : `<div class="w-24 h-24 rounded-full bg-cream-100 text-stone-400 flex items-center justify-center text-xs font-bold">Sin foto</div>`
+              }
+            </div>
+            <div class="flex flex-wrap justify-center gap-2">
+              <label class="px-4 py-2 rounded-xl bg-charcoal-900 text-champagne-400 text-xs font-bold cursor-pointer hover:bg-charcoal-800 transition">
+                📷 Usar Cámara
+                <input type="file" accept="image/*" capture="user" class="hidden" onchange="handleModalPhotoChange(this)" />
+              </label>
+              <label class="px-4 py-2 rounded-xl bg-cream-100 text-charcoal-800 text-xs font-bold cursor-pointer hover:bg-cream-200 transition">
+                🖼️ Galería
+                <input type="file" accept="image/*" class="hidden" onchange="handleModalPhotoChange(this)" />
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">Nombre</label>
+              <input type="text" id="cli-first" required value="${escapeHTML(existing?.firstName || '')}" placeholder="Ej. Camila" class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-semibold focus:outline-none focus:border-champagne-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">Apellido</label>
+              <input type="text" id="cli-last" required value="${escapeHTML(existing?.lastName || '')}" placeholder="Ej. Gómez" class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-semibold focus:outline-none focus:border-champagne-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">Teléfono / WhatsApp</label>
+              <input type="tel" id="cli-phone" required value="${escapeHTML(existing?.phone || '')}" placeholder="Ej. 5491144556677" class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-semibold focus:outline-none focus:border-champagne-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">Fecha de Nacimiento</label>
+              <input type="date" id="cli-birth" value="${existing?.birthDate || ''}" class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-semibold focus:outline-none focus:border-champagne-500" />
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-2">
+            <button type="button" onclick="closeModal()" class="flex-1 py-3.5 rounded-2xl bg-cream-200 text-charcoal-800 font-bold text-sm">Cancelar</button>
+            <button type="submit" class="flex-1 py-3.5 rounded-2xl bg-charcoal-900 text-champagne-400 font-bold text-sm shadow-lg">Guardar Ficha</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+}
+
+function handleModalPhotoChange(inputEl) {
+  const file = inputEl.files?.[0];
+  if (!file) return;
+  processImageFile(file, (dataUrl) => {
+    tempClientPhoto = dataUrl;
+    const preview = document.getElementById('modal-photo-preview');
+    if (preview) {
+      preview.innerHTML = `<img src="${dataUrl}" class="w-24 h-24 rounded-full object-cover border-2 border-champagne-500" />`;
+    }
+  });
+}
+
+function saveClientForm(e, existingId) {
+  e.preventDefault();
+  const firstName = document.getElementById('cli-first').value.trim();
+  const lastName = document.getElementById('cli-last').value.trim();
+  const phone = document.getElementById('cli-phone').value.trim();
+  const birthDate = document.getElementById('cli-birth').value;
+
+  if (existingId) {
+    const idx = db.clients.findIndex(c => c.id === existingId);
+    if (idx !== -1) {
+      db.clients[idx] = { ...db.clients[idx], firstName, lastName, phone, birthDate, photo: tempClientPhoto };
+    }
+    showToast('Ficha actualizada');
+  } else {
+    const newId = 'cli-' + Date.now();
+    db.clients.unshift({
+      id: newId,
+      firstName,
+      lastName,
+      phone,
+      birthDate,
+      photo: tempClientPhoto,
+      colorRecords: [],
+      recommendedProducts: []
+    });
+    uiState.selectedClientId = newId;
+    showToast('Clienta registrada');
+  }
+
+  saveDB();
+  closeModal();
+  renderCurrentView();
+}
+
+function deleteClient(clientId) {
+  db.clients = db.clients.filter(c => c.id !== clientId);
+  uiState.selectedClientId = null;
+  saveDB();
+  showToast('Clienta eliminada');
+  renderCurrentView();
+}
+
+/* ============================================================================
+ * 3. TICKET DE SERVICIOS (BUSCADOR POR CÓDIGO DE BARRAS) -> CAJA EDITABLE
+ * ============================================================================ */
+let ticketDraft = {
+  clientId: '',
+  professionalId: '',
+  items: [],
+  notes: '',
+  barcodeQuery: ''
+};
+
+function openTicketModal(prefill = {}) {
+  const activeProfs = db.professionals.filter(p => p.active !== false);
+  ticketDraft = {
+    clientId: prefill.clientId || (db.clients[0]?.id || ''),
+    professionalId: prefill.professionalId || (activeProfs[0]?.id || ''),
+    items: prefill.items ? JSON.parse(JSON.stringify(prefill.items)) : [],
+    notes: '',
+    barcodeQuery: ''
+  };
+  renderTicketModal();
+}
+
+function addProductToItemList(listArr, prod) {
+  if (!prod) return;
+  const existingIdx = listArr.findIndex(it => it.type === 'product' && it.refId === prod.id);
+  if (existingIdx !== -1) {
+    listArr[existingIdx].qty = Number(listArr[existingIdx].qty || 1) + 1;
+  } else {
+    listArr.push({
+      type: 'product',
+      refId: prod.id,
+      barcode: prod.barcode || '',
+      name: prod.name,
+      price: Number(prod.price) || 0,
+      qty: 1
+    });
+  }
+}
+
+function addServiceToItemList(listArr, srv) {
+  if (!srv) return;
+  const existingIdx = listArr.findIndex(it => it.type === 'service' && it.refId === srv.id);
+  if (existingIdx !== -1) {
+    listArr[existingIdx].qty = Number(listArr[existingIdx].qty || 1) + 1;
+  } else {
+    listArr.push({
+      type: 'service',
+      refId: srv.id,
+      name: srv.name,
+      price: Number(srv.price) || 0,
+      qty: 1
+    });
+  }
+}
+
+function findProductByBarcodeOrText(query) {
+  const q = (query || '').trim().toLowerCase();
+  if (!q) return null;
+  const exactBarcode = db.products.find(p => (p.barcode || '').toLowerCase() === q);
+  if (exactBarcode) return exactBarcode;
+  return db.products.find(
+    p => (p.barcode || '').toLowerCase().includes(q) || (p.name || '').toLowerCase().includes(q)
+  ) || null;
+}
+
+function renderTicketModal() {
+  const total = ticketDraft.items.reduce((acc, it) => acc + (Number(it.price) * Number(it.qty || 1)), 0);
+  const activeProfs = db.professionals.filter(p => p.active !== false);
+
+  document.getElementById('modal-root').innerHTML = `
+    <div class="fixed inset-0 bg-charcoal-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in" onclick="closeModalOnBackdrop(event)">
+      <div class="bg-cream-50 w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto animate-slide-up" onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between pb-4 border-b border-cream-200">
+          <div>
+            <h3 class="font-serif text-2xl font-bold text-charcoal-900">Ticket de Servicios</h3>
+            <p class="text-xs text-stone-500">Buscá por código de barras y enviá a Caja</p>
+          </div>
+          <button onclick="closeModal()" class="p-2 rounded-full bg-cream-100 text-stone-600">✕</button>
+        </div>
+
+        <div class="space-y-4 mt-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1">Clienta</label>
+              <select onchange="ticketDraft.clientId = this.value" class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-semibold focus:outline-none focus:border-champagne-500">
+                ${db.clients.map(c => `<option value="${c.id}" ${ticketDraft.clientId === c.id ? 'selected' : ''}>${escapeHTML(`${c.firstName} ${c.lastName}`)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1">Profesional Responsable</label>
+              <select onchange="ticketDraft.professionalId = this.value" class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-semibold focus:outline-none focus:border-champagne-500">
+                ${activeProfs.map(p => `<option value="${p.id}" ${ticketDraft.professionalId === p.id ? 'selected' : ''}>${escapeHTML(p.name)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <!-- Buscador de Producto por Código de Barras -->
+          <div class="p-3.5 rounded-2xl bg-cream-100/90 border border-cream-200 space-y-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-charcoal-800">🔍 Buscar Producto por Código de Barras</label>
+            <div class="flex gap-2">
+              <input
+                type="text"
+                id="ticket-barcode-input"
+                value="${escapeHTML(ticketDraft.barcodeQuery)}"
+                oninput="ticketDraft.barcodeQuery = this.value"
+                onkeydown="if(event.key === 'Enter'){ event.preventDefault(); searchAndAddTicketBarcode(); }"
+                placeholder="Escaneá o escribí código (ej. 7790001001015)..."
+                class="flex-1 rounded-xl border border-cream-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-charcoal-900 focus:outline-none focus:border-champagne-500"
+              />
+              <button type="button" onclick="openBarcodeScanner((code) => { ticketDraft.barcodeQuery = code; const inp = document.getElementById('ticket-barcode-input'); if(inp) inp.value = code; searchAndAddTicketBarcode(); }, 'Escaneá el código de barras para sumar al ticket')" class="px-3 py-2.5 rounded-xl bg-charcoal-900 hover:bg-charcoal-800 text-champagne-400 font-bold text-xs shrink-0 transition" title="Escanear código de barras">
+                📷 Escanear
+              </button>
+              <button type="button" onclick="searchAndAddTicketBarcode()" class="px-4 py-2.5 rounded-xl bg-champagne-500 hover:bg-champagne-600 text-charcoal-900 font-bold text-xs sm:text-sm shrink-0 transition">
+                Buscar / +
+              </button>
+            </div>
+            <p class="text-[11px] text-stone-500">
+              Códigos ejemplo: <span class="font-mono font-semibold text-charcoal-800">7790001001015</span> (Matizador) • <span class="font-mono font-semibold text-charcoal-800">7790001001039</span> (Sérum)
+            </p>
+          </div>
+
+          <!-- Selector Manual de Servicio o Producto -->
+          <div class="p-3.5 rounded-2xl bg-white border border-cream-200 space-y-2.5">
+            <label class="block text-xs font-bold uppercase tracking-wider text-stone-500">Agregar Servicio o Producto</label>
+            <div class="flex gap-2">
+              <select id="ticket-add-select" class="flex-1 rounded-xl border border-cream-200 bg-cream-50 px-3 py-2.5 text-xs sm:text-sm font-semibold focus:outline-none focus:border-champagne-500">
+                <optgroup label="Lista de Precios (Servicios)">
+                  ${db.services.map(s => `<option value="service:${s.id}">${escapeHTML(s.name)} — ${formatCurrency(s.price)}</option>`).join('')}
+                </optgroup>
+                <optgroup label="Inventario (Productos)">
+                  ${db.products.map(p => `<option value="product:${p.id}">[${escapeHTML(p.barcode || 'S/C')}] ${escapeHTML(p.name)} — ${formatCurrency(p.price)} (Stock: ${p.stock})</option>`).join('')}
+                </optgroup>
+              </select>
+              <button type="button" onclick="addTicketItemFromSelect()" class="px-4 py-2.5 rounded-xl bg-charcoal-900 text-champagne-400 font-bold text-xs sm:text-sm shrink-0 hover:bg-charcoal-800">
+                + Agregar
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            ${ticketDraft.items.length === 0 ? `
+              <div class="p-6 rounded-2xl border border-dashed border-cream-300 text-center text-xs text-stone-400">
+                Agregá servicios o buscá productos por código de barras para armar el ticket.
+              </div>
+            ` : ticketDraft.items.map((item, idx) => `
+              <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-white border border-cream-200">
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-bold text-charcoal-900 truncate">${escapeHTML(item.name)}</p>
+                  <span class="text-[11px] text-stone-400 uppercase font-semibold">
+                    ${item.type === 'product' ? `Producto${item.barcode ? ` • ${escapeHTML(item.barcode)}` : ''}` : 'Servicio'}
+                  </span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" min="1" value="${item.qty || 1}" onchange="updateTicketItemQty(${idx}, this.value)" title="Cantidad" class="w-14 rounded-xl border border-cream-200 bg-cream-50 px-2 py-1.5 text-center text-xs font-bold text-charcoal-900" />
+                  <input type="number" min="0" step="100" value="${item.price}" onchange="updateTicketItemPrice(${idx}, this.value)" title="Precio unitario" class="w-24 rounded-xl border border-cream-200 bg-cream-50 px-2.5 py-1.5 text-right text-sm font-bold text-charcoal-900" />
+                  <button type="button" onclick="removeTicketItem(${idx})" class="p-1.5 text-stone-400 hover:text-red-600">✕</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div>
+            <input type="text" placeholder="Observaciones para caja (opcional)..." value="${escapeHTML(ticketDraft.notes)}" oninput="ticketDraft.notes = this.value" class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:border-champagne-500" />
+          </div>
+
+          <div class="p-4 rounded-2xl bg-charcoal-900 text-cream-50 flex items-center justify-between">
+            <div>
+              <span class="text-xs uppercase tracking-wider text-stone-400 block">Total del Ticket</span>
+              <span class="font-serif text-3xl font-bold text-champagne-400">${formatCurrency(total)}</span>
+            </div>
+            <button type="button" onclick="finalizeTicket()" class="py-3.5 px-6 rounded-2xl bg-champagne-500 hover:bg-champagne-400 text-charcoal-900 font-bold text-sm shadow-lg transition active:scale-95">
+              Enviar a Caja ✓
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function searchAndAddTicketBarcode() {
+  const input = document.getElementById('ticket-barcode-input');
+  const query = (input ? input.value : ticketDraft.barcodeQuery || '').trim();
+  if (!query) {
+    showToast('Ingresá un código de barras para buscar', 'warning');
+    return;
+  }
+  const prod = findProductByBarcodeOrText(query);
+  if (!prod) {
+    showToast(`No se encontró ningún producto con "${query}"`, 'error');
+    return;
+  }
+  addProductToItemList(ticketDraft.items, prod);
+  ticketDraft.barcodeQuery = '';
+  renderTicketModal();
+  showToast(`Agregado: ${prod.name}`);
+  const nextInput = document.getElementById('ticket-barcode-input');
+  if (nextInput) nextInput.focus();
+}
+
+function addTicketItemFromSelect() {
+  const val = document.getElementById('ticket-add-select')?.value;
+  if (!val) return;
+  const [type, refId] = val.split(':');
+  if (type === 'service') {
+    const srv = db.services.find(s => s.id === refId);
+    if (srv) addServiceToItemList(ticketDraft.items, srv);
+  } else {
+    const prod = db.products.find(p => p.id === refId);
+    if (prod) addProductToItemList(ticketDraft.items, prod);
+  }
+  renderTicketModal();
+}
+
+function updateTicketItemQty(idx, newQty) {
+  if (ticketDraft.items[idx]) {
+    ticketDraft.items[idx].qty = Math.max(1, Number(newQty) || 1);
+    renderTicketModal();
+  }
+}
+
+function updateTicketItemPrice(idx, newPrice) {
+  if (ticketDraft.items[idx]) {
+    ticketDraft.items[idx].price = Number(newPrice) || 0;
+    renderTicketModal();
+  }
+}
+
+function removeTicketItem(idx) {
+  ticketDraft.items.splice(idx, 1);
+  renderTicketModal();
+}
+
+function finalizeTicket() {
+  if (!ticketDraft.clientId || !ticketDraft.professionalId) {
+    showToast('Seleccioná clienta y profesional', 'error');
+    return;
+  }
+  if (ticketDraft.items.length === 0) {
+    showToast('Agregá al menos un ítem al ticket', 'error');
+    return;
+  }
+
+  const now = new Date();
+  const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const total = ticketDraft.items.reduce((sum, i) => sum + (Number(i.price) * Number(i.qty || 1)), 0);
+
+  db.tickets.unshift({
+    id: 'tkt-' + Date.now(),
+    date: getTodayStr(),
+    time: timeStr,
+    clientId: ticketDraft.clientId,
+    professionalId: ticketDraft.professionalId,
+    items: ticketDraft.items,
+    total,
+    status: 'pending',
+    paymentMethod: '',
+    amountPaid: 0,
+    changeGiven: 0,
+    paidAt: '',
+    notes: ticketDraft.notes.trim()
+  });
+
+  saveDB();
+  closeModal();
+  showToast(`Ticket (${formatCurrency(total)}) enviado a Caja`);
+  navigate('caja', { cashDate: getTodayStr(), cashStatusFilter: 'all' });
+}
+
+/* ============================================================================
+ * MODAL DE EDICIÓN Y COBRO PARA LA CAJERA (CON CÓDIGO DE BARRAS)
+ * ============================================================================ */
+let cashierEditState = {
+  ticketId: '',
+  items: [],
+  barcodeQuery: '',
+  method: 'Efectivo',
+  amountPaid: 0
+};
+
+function recalcCashierTotal() {
+  return cashierEditState.items.reduce((sum, it) => sum + (Number(it.price || 0) * Number(it.qty || 1)), 0);
+}
+
+function openCashierPaymentModal(ticketId) {
+  const ticket = db.tickets.find(t => t.id === ticketId);
+  if (!ticket) return;
+  const clonedItems = JSON.parse(JSON.stringify(ticket.items || []));
+  const initialTotal = clonedItems.reduce((s, it) => s + (Number(it.price || 0) * Number(it.qty || 1)), 0);
+
+  cashierEditState = {
+    ticketId: ticket.id,
+    items: clonedItems,
+    barcodeQuery: '',
+    method: 'Efectivo',
+    amountPaid: initialTotal
+  };
+  renderCashierPaymentModal();
+}
+
+function renderCashierPaymentModal() {
+  const ticket = db.tickets.find(t => t.id === cashierEditState.ticketId);
+  if (!ticket) return;
+
+  const client = db.clients.find(c => c.id === ticket.clientId);
+  const prof = db.professionals.find(p => p.id === ticket.professionalId);
+  const total = recalcCashierTotal();
+  const paid = Number(cashierEditState.amountPaid || 0);
+  const isCash = cashierEditState.method === 'Efectivo';
+  const isInsufficient = paid < total;
+  const change = isCash && paid > total ? paid - total : 0;
+
+  const stockAlerts = cashierEditState.items
+    .filter(it => it.type === 'product')
+    .map(it => {
+      const prod = db.products.find(p => p.id === it.refId);
+      const needed = Number(it.qty || 1);
+      if (!prod) return null;
+      return prod.stock < needed ? `${prod.name} (Stock actual: ${prod.stock})` : null;
+    })
+    .filter(Boolean);
+
+  document.getElementById('modal-root').innerHTML = `
+    <div class="fixed inset-0 bg-charcoal-900/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in" onclick="closeModalOnBackdrop(event)">
+      <div class="bg-cream-50 w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto animate-slide-up" onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between pb-4 border-b border-cream-200">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold uppercase">Recepción de Caja • Editable</span>
+            <h3 class="font-serif text-2xl font-bold text-charcoal-900 mt-1">Revisar y Cobrar Ticket</h3>
+          </div>
+          <button onclick="closeModal()" class="p-2 rounded-full bg-cream-100 text-stone-600">✕</button>
+        </div>
+
+        <div class="space-y-4 mt-4">
+          <div class="p-4 rounded-2xl bg-white border border-cream-200 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${getClientAvatarHTML(client, 'w-11 h-11 text-xs')}
+              <div class="min-w-0">
+                <p class="font-bold text-sm text-charcoal-900 truncate">${client ? escapeHTML(`${client.firstName} ${client.lastName}`) : 'Clienta'}</p>
+                <p class="text-xs text-stone-500">Prof: <strong>${escapeHTML(prof?.name || 'N/A')}</strong> • ${escapeHTML(ticket.time)} hs</p>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="text-[11px] uppercase text-stone-400 font-bold block">Total Actual</span>
+              <span class="font-serif text-2xl font-bold text-charcoal-900">${formatCurrency(total)}</span>
+            </div>
+          </div>
+
+          <!-- Agregar producto por código de barras en caja -->
+          <div class="p-3.5 rounded-2xl bg-cream-100/90 border border-cream-200 space-y-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-charcoal-800">🔍 Agregar Producto por Código de Barras</label>
+            <div class="flex gap-2">
+              <input
+                type="text"
+                id="cashier-barcode-input"
+                value="${escapeHTML(cashierEditState.barcodeQuery)}"
+                oninput="cashierEditState.barcodeQuery = this.value"
+                onkeydown="if(event.key === 'Enter'){ event.preventDefault(); searchAndAddCashierBarcode(); }"
+                placeholder="Código de barras o nombre..."
+                class="flex-1 rounded-xl border border-cream-200 bg-white px-3 py-2 text-xs sm:text-sm font-semibold focus:outline-none focus:border-champagne-500"
+              />
+              <button type="button" onclick="openBarcodeScanner((code) => { cashierEditState.barcodeQuery = code; const inp = document.getElementById('cashier-barcode-input'); if(inp) inp.value = code; searchAndAddCashierBarcode(); }, 'Escaneá el código de barras para sumar en caja')" class="px-3 py-2 rounded-xl bg-charcoal-900 hover:bg-charcoal-800 text-champagne-400 font-bold text-xs shrink-0" title="Escanear código de barras">
+                📷 Escanear
+              </button>
+              <button type="button" onclick="searchAndAddCashierBarcode()" class="px-3.5 py-2 rounded-xl bg-champagne-500 hover:bg-champagne-600 text-charcoal-900 font-bold text-xs shrink-0">
+                + Sumar
+              </button>
+            </div>
+          </div>
+
+          <!-- Agregar servicio o producto manualmente en caja -->
+          <div class="flex gap-2">
+            <select id="cashier-add-select" class="flex-1 rounded-xl border border-cream-200 bg-white px-3 py-2.5 text-xs sm:text-sm font-semibold focus:outline-none focus:border-champagne-500">
+              <optgroup label="Servicios">
+                ${db.services.map(s => `<option value="service:${s.id}">${escapeHTML(s.name)} — ${formatCurrency(s.price)}</option>`).join('')}
+              </optgroup>
+              <optgroup label="Productos">
+                ${db.products.map(p => `<option value="product:${p.id}">[${escapeHTML(p.barcode || 'S/C')}] ${escapeHTML(p.name)} — ${formatCurrency(p.price)} (Stock: ${p.stock})</option>`).join('')}
+              </optgroup>
+            </select>
+            <button type="button" onclick="addCashierItemFromSelect()" class="px-4 py-2.5 rounded-xl bg-charcoal-900 text-champagne-400 font-bold text-xs sm:text-sm shrink-0">
+              + Agregar
+            </button>
+          </div>
+
+          <!-- Ítems editables del ticket -->
+          <div class="space-y-2">
+            ${cashierEditState.items.length === 0 ? `
+              <div class="p-4 rounded-2xl border border-dashed border-red-300 bg-red-50/40 text-center text-xs font-semibold text-red-700">
+                El ticket no tiene ítems. Agregá al menos uno para cobrar o guardar.
+              </div>
+            ` : cashierEditState.items.map((it, idx) => `
+              <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-white border border-cream-200">
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-bold text-charcoal-900 truncate">${escapeHTML(it.name)}</p>
+                  <span class="text-[10px] uppercase font-bold text-stone-400">
+                    ${it.type === 'product' ? `Producto${it.barcode ? ` • ${escapeHTML(it.barcode)}` : ''}` : 'Servicio'}
+                  </span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="adjustCashierItemQty(${idx}, -1)" class="w-7 h-7 rounded-lg bg-cream-100 hover:bg-cream-200 font-bold text-xs">-</button>
+                  <span class="w-6 text-center text-xs font-extrabold">${it.qty || 1}</span>
+                  <button type="button" onclick="adjustCashierItemQty(${idx}, 1)" class="w-7 h-7 rounded-lg bg-cream-100 hover:bg-cream-200 font-bold text-xs">+</button>
+                  <span class="text-xs font-bold text-charcoal-900 ml-1 w-20 text-right">${formatCurrency(Number(it.price) * Number(it.qty || 1))}</span>
+                  <button type="button" onclick="removeCashierItem(${idx})" class="p-1.5 text-red-500 hover:bg-red-50 rounded-lg font-bold text-xs" title="Quitar ítem">✕</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          ${stockAlerts.length > 0 ? `
+            <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium">
+              ⚠️ Stock insuficiente en: ${escapeHTML(stockAlerts.join(', '))}
+            </div>
+          ` : ''}
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-2">Método de Pago</label>
+            <div class="grid grid-cols-2 gap-2">
+              ${PAYMENT_METHODS.map(m => {
+                const selected = cashierEditState.method === m;
+                return `
+                  <button type="button" onclick="selectCashierPaymentMethod('${escapeHTML(m)}')" class="py-3 px-3.5 rounded-2xl border text-xs sm:text-sm font-bold text-left transition flex items-center justify-between ${
+                    selected
+                      ? 'bg-charcoal-900 text-champagne-400 border-charcoal-900 shadow-sm'
+                      : 'bg-white text-charcoal-800 border-cream-200 hover:border-champagne-400'
+                  }">
+                    <span class="truncate">${escapeHTML(m)}</span>
+                    ${selected ? '<span>✓</span>' : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-white border border-cream-200 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs font-bold uppercase tracking-wider text-stone-500">Monto Recibido / Pago ($)</label>
+              <button type="button" onclick="setExactPaymentAmount(${total})" class="px-3 py-1 rounded-xl bg-cream-100 hover:bg-cream-200 text-charcoal-900 text-xs font-bold transition">
+                Exacto (${formatCurrency(total)})
+              </button>
+            </div>
+
+            <input
+              type="number"
+              min="0"
+              step="100"
+              value="${cashierEditState.amountPaid}"
+              oninput="updateCashierAmountPaid(this.value)"
+              class="w-full rounded-2xl border ${isInsufficient ? 'border-red-400 bg-red-50/40' : 'border-cream-200 bg-cream-50'} px-4 py-3 text-xl font-bold text-charcoal-900 focus:outline-none focus:border-champagne-500"
+            />
+
+            ${isInsufficient ? `
+              <p class="text-xs font-bold text-red-600">
+                Faltan ${formatCurrency(total - paid)} para completar el total del ticket.
+              </p>
+            ` : `
+              <div class="flex items-center justify-between pt-2 border-t border-cream-100">
+                <span class="text-xs font-bold uppercase text-stone-500">Vuelto / Cambio</span>
+                <span class="font-serif text-2xl font-bold ${change > 0 ? 'text-emerald-700' : 'text-charcoal-900'}">
+                  ${formatCurrency(change)}
+                </span>
+              </div>
+            `}
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" onclick="saveCashierTicketChangesOnly()" class="py-3.5 px-4 rounded-2xl bg-cream-200 hover:bg-cream-300 text-charcoal-900 font-bold text-xs sm:text-sm transition">
+              Guardar Cambios
+            </button>
+            <button
+              type="button"
+              ${isInsufficient || cashierEditState.items.length === 0 ? 'disabled' : ''}
+              onclick="confirmCashierPayment()"
+              class="flex-1 py-3.5 px-4 rounded-2xl font-bold text-sm shadow-lg transition ${
+                isInsufficient || cashierEditState.items.length === 0
+                  ? 'bg-stone-300 text-stone-500 cursor-not-allowed'
+                  : 'bg-charcoal-900 hover:bg-charcoal-800 text-champagne-400 active:scale-95'
+              }"
+            >
+              Confirmar Cobro ✓
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function searchAndAddCashierBarcode() {
+  const input = document.getElementById('cashier-barcode-input');
+  const query = (input ? input.value : cashierEditState.barcodeQuery || '').trim();
+  if (!query) {
+    showToast('Ingresá un código de barras', 'warning');
+    return;
+  }
+  const prod = findProductByBarcodeOrText(query);
+  if (!prod) {
+    showToast(`No se encontró ningún producto con "${query}"`, 'error');
+    return;
+  }
+  addProductToItemList(cashierEditState.items, prod);
+  cashierEditState.barcodeQuery = '';
+  cashierEditState.amountPaid = recalcCashierTotal();
+  renderCashierPaymentModal();
+  showToast(`Sumado: ${prod.name}`);
+  const nextInput = document.getElementById('cashier-barcode-input');
+  if (nextInput) nextInput.focus();
+}
+
+function addCashierItemFromSelect() {
+  const val = document.getElementById('cashier-add-select')?.value;
+  if (!val) return;
+  const [type, refId] = val.split(':');
+  if (type === 'service') {
+    const srv = db.services.find(s => s.id === refId);
+    if (srv) addServiceToItemList(cashierEditState.items, srv);
+  } else {
+    const prod = db.products.find(p => p.id === refId);
+    if (prod) addProductToItemList(cashierEditState.items, prod);
+  }
+  cashierEditState.amountPaid = recalcCashierTotal();
+  renderCashierPaymentModal();
+}
+
+function adjustCashierItemQty(idx, delta) {
+  const item = cashierEditState.items[idx];
+  if (!item) return;
+  const nextQty = Number(item.qty || 1) + delta;
+  if (nextQty <= 0) {
+    cashierEditState.items.splice(idx, 1);
+  } else {
+    item.qty = nextQty;
+  }
+  cashierEditState.amountPaid = recalcCashierTotal();
+  renderCashierPaymentModal();
+}
+
+function removeCashierItem(idx) {
+  cashierEditState.items.splice(idx, 1);
+  cashierEditState.amountPaid = recalcCashierTotal();
+  renderCashierPaymentModal();
+}
+
+function saveCashierTicketChangesOnly() {
+  const ticket = db.tickets.find(t => t.id === cashierEditState.ticketId);
+  if (!ticket) return;
+  ticket.items = JSON.parse(JSON.stringify(cashierEditState.items));
+  ticket.total = recalcCashierTotal();
+  saveDB();
+  closeModal();
+  showToast('Cambios guardados en el ticket');
+  renderNavigation();
+  renderCurrentView();
+}
+
+function selectCashierPaymentMethod(method) {
+  cashierEditState.method = method;
+  if (method !== 'Efectivo') {
+    cashierEditState.amountPaid = recalcCashierTotal();
+  }
+  renderCashierPaymentModal();
+}
+
+function setExactPaymentAmount(total) {
+  cashierEditState.amountPaid = Number(total || 0);
+  renderCashierPaymentModal();
+}
+
+function updateCashierAmountPaid(val) {
+  cashierEditState.amountPaid = Number(val) || 0;
+  renderCashierPaymentModal();
+}
+
+function confirmCashierPayment() {
+  const ticket = db.tickets.find(t => t.id === cashierEditState.ticketId);
+  if (!ticket) return;
+
+  if (cashierEditState.items.length === 0) {
+    showToast('El ticket debe tener al menos un ítem', 'error');
+    return;
+  }
+
+  const total = recalcCashierTotal();
+  const paid = Number(cashierEditState.amountPaid || 0);
+  if (paid < total) {
+    showToast('El monto ingresado es menor al total', 'error');
+    return;
+  }
+
+  ticket.items = JSON.parse(JSON.stringify(cashierEditState.items));
+  ticket.total = total;
+
+  ticket.items.forEach(item => {
+    if (item.type === 'product') {
+      const prod = db.products.find(p => p.id === item.refId);
+      if (prod) {
+        prod.stock = Math.max(0, Number(prod.stock) - Number(item.qty || 1));
+      }
+    }
+  });
+
+  const now = new Date();
+  const paidAtStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const changeGiven = cashierEditState.method === 'Efectivo' ? Math.max(0, paid - total) : 0;
+
+  ticket.status = 'paid';
+  ticket.paymentMethod = cashierEditState.method;
+  ticket.amountPaid = paid;
+  ticket.changeGiven = changeGiven;
+  ticket.paidAt = paidAtStr;
+
+  saveDB();
+  closeModal();
+  showToast(`Cobrado (${ticket.paymentMethod}) • ${formatCurrency(total)}`);
+  renderNavigation();
+  renderCurrentView();
+}
+
+/* ============================================================================
+ * 4. CAJA / TOTALES Y CIERRE DIARIO
+ * ============================================================================ */
+function renderCashView(container) {
+  const { cashDate, cashStatusFilter, cashGroupBy } = uiState;
+  const dayTickets = db.tickets.filter(t => t.date === cashDate);
+  const pendingTickets = dayTickets.filter(t => (t.status || 'paid') === 'pending');
+  const paidTickets = dayTickets.filter(t => (t.status || 'paid') === 'paid');
+
+  const grandTotal = paidTickets.reduce((sum, t) => sum + Number(t.total || 0), 0);
+  const pendingTotal = pendingTickets.reduce((sum, t) => sum + Number(t.total || 0), 0);
+
+  const methodTotals = PAYMENT_METHODS.map(method => {
+    const mTickets = paidTickets.filter(t => t.paymentMethod === method);
+    return {
+      method,
+      count: mTickets.length,
+      subtotal: mTickets.reduce((s, t) => s + Number(t.total || 0), 0)
+    };
+  }).filter(m => m.count > 0);
+
+  const profTotals = db.professionals.map(prof => {
+    const pTickets = paidTickets.filter(t => t.professionalId === prof.id);
+    return {
+      prof,
+      count: pTickets.length,
+      subtotal: pTickets.reduce((s, t) => s + Number(t.total || 0), 0),
+      tickets: pTickets
+    };
+  }).filter(g => g.count > 0);
+
+  const clientGroupsMap = {};
+  paidTickets.forEach(t => {
+    if (!clientGroupsMap[t.clientId]) {
+      clientGroupsMap[t.clientId] = {
+        client: db.clients.find(c => c.id === t.clientId),
+        tickets: [],
+        subtotal: 0
+      };
+    }
+    clientGroupsMap[t.clientId].tickets.push(t);
+    clientGroupsMap[t.clientId].subtotal += Number(t.total || 0);
+  });
+  const clientGroups = Object.values(clientGroupsMap);
+
+  const filteredTickets = dayTickets.filter(t => {
+    if (cashStatusFilter === 'pending') return (t.status || 'paid') === 'pending';
+    if (cashStatusFilter === 'paid') return (t.status || 'paid') === 'paid';
+    return true;
+  });
+
+  container.innerHTML = `
+    <div class="space-y-5 animate-fade-in">
+      <div class="bg-charcoal-900 text-cream-50 rounded-3xl p-5 sm:p-6 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs uppercase tracking-widest text-champagne-400 font-bold">Cierre de Caja (Cobrado)</span>
+            ${pendingTickets.length > 0 ? `
+              <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-charcoal-900 text-[11px] font-extrabold">
+                ${pendingTickets.length} pendiente(s) • ${formatCurrency(pendingTotal)}
+              </span>
+            ` : ''}
+          </div>
+          <div class="flex items-baseline gap-3 mt-1">
+            <h2 class="font-serif text-4xl sm:text-5xl font-bold text-white">${formatCurrency(grandTotal)}</h2>
+            <span class="text-xs text-stone-400">${paidTickets.length} cobrado(s)</span>
+          </div>
+          <div class="flex items-center gap-2 mt-3">
+            <input type="date" value="${cashDate}" onchange="setCashDate(this.value)" class="rounded-xl bg-charcoal-800 border border-stone-700 px-3 py-1.5 text-xs font-bold text-cream-50 focus:outline-none" />
+            <button onclick="setCashDate('${getTodayStr()}')" class="px-3 py-1.5 rounded-xl bg-charcoal-800 hover:bg-stone-700 text-xs font-semibold text-champagne-400">
+              Hoy
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openTicketModal()" class="py-3 px-4 rounded-2xl bg-champagne-500 hover:bg-champagne-400 text-charcoal-900 font-bold text-xs sm:text-sm transition">
+            + Nuevo Ticket
+          </button>
+          <button onclick="copyCashSummary('${cashDate}')" class="py-3 px-4 rounded-2xl bg-charcoal-800 hover:bg-stone-700 border border-stone-700 text-cream-50 font-bold text-xs sm:text-sm transition">
+            📋 Copiar Cierre
+          </button>
+        </div>
+      </div>
+
+      ${pendingTickets.length > 0 ? `
+        <div class="bg-amber-50/90 border-2 border-amber-300 rounded-3xl p-4 sm:p-5 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+              <h3 class="font-serif text-xl sm:text-2xl font-bold text-charcoal-900">
+                Pendientes de Cobro (${pendingTickets.length})
+              </h3>
+            </div>
+            <span class="text-xs font-bold text-amber-900 bg-amber-200/80 px-3 py-1 rounded-full">
+              A cobrar: ${formatCurrency(pendingTotal)}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${pendingTickets.map(t => {
+              const client = db.clients.find(c => c.id === t.clientId);
+              const prof = db.professionals.find(p => p.id === t.professionalId);
+              return `
+                <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm flex flex-col justify-between gap-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      ${getClientAvatarHTML(client, 'w-10 h-10 text-xs')}
+                      <div class="min-w-0">
+                        <p class="font-bold text-sm text-charcoal-900 truncate">${client ? escapeHTML(`${client.firstName} ${client.lastName}`) : 'Clienta'}</p>
+                        <p class="text-[11px] text-stone-500">${escapeHTML(t.time)} hs • ${escapeHTML(prof?.name || 'Profesional')}</p>
+                      </div>
+                    </div>
+                    <span class="font-serif text-xl font-bold text-charcoal-900 shrink-0">${formatCurrency(t.total)}</span>
+                  </div>
+
+                  <div class="text-xs text-stone-600 bg-cream-50 px-3 py-2 rounded-xl">
+                    ${t.items.map(it => `${it.qty > 1 ? `${it.qty}x ` : ''}${escapeHTML(it.name)}`).join(' • ')}
+                  </div>
+
+                  <div class="flex items-center justify-between gap-2 pt-1">
+                    <button onclick="deleteTicket('${t.id}')" class="px-3 py-2 rounded-xl text-xs font-semibold text-stone-500 hover:text-red-600 hover:bg-red-50 transition">
+                      Anular
+                    </button>
+                    <button onclick="openCashierPaymentModal('${t.id}')" class="px-4 py-2.5 rounded-xl bg-charcoal-900 hover:bg-charcoal-800 text-champagne-400 font-bold text-xs sm:text-sm shadow-sm transition active:scale-95">
+                      ✏️ Editar / Cobrar
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      ${methodTotals.length > 0 ? `
+        <div class="bg-white rounded-3xl p-4 sm:p-5 border border-cream-200 shadow-sm space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500">Totales por Método de Pago</h3>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            ${methodTotals.map(m => `
+              <div class="p-3.5 rounded-2xl bg-cream-50 border border-cream-200">
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${getPaymentMethodBadge(m.method)}">
+                  ${escapeHTML(m.method)}
+                </span>
+                <p class="font-serif text-2xl font-bold text-charcoal-900 mt-1.5">${formatCurrency(m.subtotal)}</p>
+                <p class="text-[11px] text-stone-500">${m.count} cobro(s)</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      ${profTotals.length > 0 ? `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          ${profTotals.map(g => `
+            <div class="bg-white rounded-2xl p-4 border border-cream-200 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-3 h-3 rounded-full" style="background-color: ${g.prof.color}"></span>
+                <div>
+                  <p class="font-bold text-sm text-charcoal-900">${escapeHTML(g.prof.name)}</p>
+                  <p class="text-xs text-stone-500">${g.count} ticket(s) cobrados</p>
+                </div>
+              </div>
+              <span class="font-bold text-base text-charcoal-900">${formatCurrency(g.subtotal)}</span>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="inline-flex p-1 rounded-2xl bg-cream-100 border border-cream-200">
+          <button onclick="setCashStatusFilter('all')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${cashStatusFilter === 'all' ? 'bg-charcoal-900 text-cream-50' : 'text-stone-600'}">
+            Todos (${dayTickets.length})
+          </button>
+          <button onclick="setCashStatusFilter('pending')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${cashStatusFilter === 'pending' ? 'bg-charcoal-900 text-cream-50' : 'text-stone-600'}">
+            Pendientes (${pendingTickets.length})
+          </button>
+          <button onclick="setCashStatusFilter('paid')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${cashStatusFilter === 'paid' ? 'bg-charcoal-900 text-cream-50' : 'text-stone-600'}">
+            Cobrados (${paidTickets.length})
+          </button>
+        </div>
+
+        <div class="inline-flex p-1 rounded-2xl bg-cream-100 border border-cream-200">
+          <button onclick="setCashGroupBy('all')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${cashGroupBy === 'all' ? 'bg-charcoal-900 text-cream-50' : 'text-stone-600'}">
+            Cronológico
+          </button>
+          <button onclick="setCashGroupBy('professional')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${cashGroupBy === 'professional' ? 'bg-charcoal-900 text-cream-50' : 'text-stone-600'}">
+            Por Profesional
+          </button>
+          <button onclick="setCashGroupBy('client')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${cashGroupBy === 'client' ? 'bg-charcoal-900 text-cream-50' : 'text-stone-600'}">
+            Por Clienta
+          </button>
+        </div>
+      </div>
+
+      ${filteredTickets.length === 0 ? `
+        <div class="bg-white rounded-3xl p-10 text-center border border-cream-200">
+          <p class="font-serif text-xl font-bold text-charcoal-900">Sin tickets para este filtro</p>
+          <p class="text-sm text-stone-500 mt-1">Creá un nuevo ticket o cambiá la fecha/estado.</p>
+        </div>
+      ` : cashGroupBy === 'all' ? `
+        <div class="space-y-3">
+          ${filteredTickets.map(t => renderTicketCard(t)).join('')}
+        </div>
+      ` : cashGroupBy === 'professional' ? `
+        <div class="space-y-5">
+          ${profTotals.map(g => {
+            const list = g.tickets.filter(t => cashStatusFilter === 'all' || (t.status || 'paid') === cashStatusFilter);
+            if (list.length === 0) return '';
+            return `
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between px-2">
+                  <h4 class="font-bold text-base text-charcoal-900 flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full" style="background-color: ${g.prof.color}"></span>
+                    ${escapeHTML(g.prof.name)}
+                  </h4>
+                  <span class="font-bold text-sm text-champagne-600">Subtotal: ${formatCurrency(g.subtotal)}</span>
+                </div>
+                ${list.map(t => renderTicketCard(t)).join('')}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      ` : `
+        <div class="space-y-5">
+          ${clientGroups.map(g => {
+            const list = g.tickets.filter(t => cashStatusFilter === 'all' || (t.status || 'paid') === cashStatusFilter);
+            if (list.length === 0) return '';
+            return `
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between px-2">
+                  <h4 class="font-bold text-base text-charcoal-900">
+                    ${g.client ? escapeHTML(`${g.client.firstName} ${g.client.lastName}`) : 'Clienta'}
+                  </h4>
+                  <span class="font-bold text-sm text-champagne-600">Subtotal: ${formatCurrency(g.subtotal)}</span>
+                </div>
+                ${list.map(t => renderTicketCard(t)).join('')}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `}
+    </div>
+  `;
+}
+
+function renderTicketCard(t) {
+  const client = db.clients.find(c => c.id === t.clientId);
+  const prof = db.professionals.find(p => p.id === t.professionalId);
+  const isPending = (t.status || 'paid') === 'pending';
+
+  return `
+    <div class="bg-white rounded-3xl p-4 sm:p-5 border ${isPending ? 'border-amber-300' : 'border-cream-200'} shadow-sm">
+      <div class="flex items-center justify-between gap-3 pb-3 border-b border-cream-100">
+        <div class="flex items-center gap-3 min-w-0">
+          ${getClientAvatarHTML(client, 'w-10 h-10 text-xs')}
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <p class="font-bold text-sm sm:text-base text-charcoal-900 truncate">${client ? escapeHTML(`${client.firstName} ${client.lastName}`) : 'Clienta'}</p>
+              ${isPending
+                ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold uppercase">Pendiente</span>`
+                : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getPaymentMethodBadge(t.paymentMethod)}">${escapeHTML(t.paymentMethod || 'Cobrado')}</span>`
+              }
+            </div>
+            <p class="text-xs text-stone-500">
+              ${escapeHTML(t.time)} hs${t.paidAt ? ` • Cobrado ${escapeHTML(t.paidAt)}` : ''} • Prof: <strong>${escapeHTML(prof?.name || 'N/A')}</strong>
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="font-bold text-lg text-charcoal-900">${formatCurrency(t.total)}</span>
+          ${isPending ? `
+            <button onclick="openCashierPaymentModal('${t.id}')" class="px-3 py-1.5 rounded-xl bg-charcoal-900 text-champagne-400 text-xs font-bold">
+              Editar / Cobrar
+            </button>
+          ` : ''}
+          <button onclick="deleteTicket('${t.id}')" class="p-1.5 text-stone-400 hover:text-red-600 rounded-lg" title="Eliminar ticket">✕</button>
+        </div>
+      </div>
+      <div class="mt-3 space-y-1">
+        ${t.items.map(it => `
+          <div class="flex justify-between text-xs sm:text-sm text-stone-600">
+            <span>• ${it.qty > 1 ? `${it.qty}x ` : ''}${escapeHTML(it.name)}</span>
+            <span class="font-semibold text-charcoal-800">${formatCurrency(it.price * (it.qty || 1))}</span>
+          </div>
+        `).join('')}
+        ${!isPending && Number(t.changeGiven || 0) > 0 ? `
+          <p class="text-xs text-emerald-700 font-semibold pt-1">
+            Abonó: ${formatCurrency(t.amountPaid)} • Vuelto: ${formatCurrency(t.changeGiven)}
+          </p>
+        ` : ''}
+        ${t.notes ? `<p class="text-xs text-stone-400 italic pt-1">Nota: ${escapeHTML(t.notes)}</p>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function setCashDate(d) { if (d) { uiState.cashDate = d; renderCurrentView(); } }
+function setCashStatusFilter(f) { uiState.cashStatusFilter = f; renderCurrentView(); }
+function setCashGroupBy(mode) { uiState.cashGroupBy = mode; renderCurrentView(); }
+
+function deleteTicket(id) {
+  db.tickets = db.tickets.filter(t => t.id !== id);
+  saveDB();
+  showToast('Ticket eliminado');
+  renderNavigation();
+  renderCurrentView();
+}
+
+function copyCashSummary(dateStr) {
+  const dayTickets = db.tickets.filter(t => t.date === dateStr);
+  const paidTickets = dayTickets.filter(t => (t.status || 'paid') === 'paid');
+  const pendingTickets = dayTickets.filter(t => (t.status || 'paid') === 'pending');
+  const grandTotal = paidTickets.reduce((s, t) => s + Number(t.total || 0), 0);
+
+  let text = `CIERRE DE CAJA - ATELIER SALON (${formatDateES(dateStr)})
+`;
+  text += `Tickets Cobrados: ${paidTickets.length} | Pendientes: ${pendingTickets.length}
+
+`;
+  text += `Por Método de Pago:
+`;
+  PAYMENT_METHODS.forEach(m => {
+    const sub = paidTickets.filter(t => t.paymentMethod === m).reduce((s, t) => s + Number(t.total || 0), 0);
+    if (sub > 0) text += `- ${m}: ${formatCurrency(sub)}
+`;
+  });
+  text += `
+Por Profesional:
+`;
+  db.professionals.forEach(p => {
+    const sub = paidTickets.filter(t => t.professionalId === p.id).reduce((s, t) => s + Number(t.total || 0), 0);
+    if (sub > 0) text += `- ${p.name}: ${formatCurrency(sub)}
+`;
+  });
+  text += `
+TOTAL COBRADO: ${formatCurrency(grandTotal)}`;
+
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  document.body.removeChild(ta);
+  showToast('Resumen de cierre copiado');
+}
+
+/* ============================================================================
+ * 5. LISTA DE PRECIOS E INVENTARIO DE PRODUCTOS (CON CÓDIGO DE BARRAS)
+ * ============================================================================ */
+function renderCatalogView(container) {
+  const { catalogTab } = uiState;
+  const lowStockCount = getLowStockProducts().length;
+
+  container.innerHTML = `
+    <div class="space-y-5 animate-fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="inline-flex p-1.5 rounded-2xl bg-cream-100 border border-cream-200">
+          <button onclick="setCatalogTab('services')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${catalogTab === 'services' ? 'bg-charcoal-900 text-cream-50 shadow-sm' : 'text-stone-600'}">
+            ✂️ Lista de Precios (${db.services.length})
+          </button>
+          <button onclick="setCatalogTab('inventory')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 ${catalogTab === 'inventory' ? 'bg-charcoal-900 text-cream-50 shadow-sm' : 'text-stone-600'}">
+            <span>🧴 Inventario (${db.products.length})</span>
+            ${lowStockCount > 0 ? `<span class="px-2 py-0.5 text-[10px] rounded-full bg-terracotta-500 text-white">${lowStockCount}</span>` : ''}
+          </button>
+        </div>
+
+        <button onclick="${catalogTab === 'services' ? 'openServiceModal()' : 'openProductModal()'}" class="py-3 px-5 rounded-2xl bg-charcoal-900 text-champagne-400 font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition active:scale-95">
+          + ${catalogTab === 'services' ? 'Nuevo Servicio' : 'Nuevo Producto'}
+        </button>
+      </div>
+
+      ${catalogTab === 'services' ? renderServicesList() : renderInventoryList()}
+    </div>
+  `;
+}
+
+function renderServicesList() {
+  return `
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      ${db.services.map(s => `
+        <div class="bg-white rounded-3xl p-5 border border-cream-200 shadow-sm flex flex-col justify-between gap-4">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full bg-cream-100 text-champagne-600 text-[11px] font-bold uppercase tracking-wider">
+              ${escapeHTML(s.category)}
+            </span>
+            <h3 class="font-bold text-base text-charcoal-900 mt-2">${escapeHTML(s.name)}</h3>
+          </div>
+          <div class="pt-3 border-t border-cream-100 flex items-center justify-between">
+            <span class="font-serif text-2xl font-bold text-charcoal-900">${formatCurrency(s.price)}</span>
+            <div class="flex items-center gap-1">
+              <button onclick="openServiceModal('${s.id}')" class="p-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-charcoal-800 text-xs font-bold">Editar</button>
+              <button onclick="deleteService('${s.id}')" class="p-2 rounded-xl bg-cream-100 hover:bg-red-100 text-stone-400 hover:text-red-600">✕</button>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderInventoryList() {
+  return `
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      ${db.products.map(p => {
+        const isOut = Number(p.stock) === 0;
+        const isLow = Number(p.stock) <= Number(p.minStock);
+        return `
+          <div class="bg-white rounded-3xl p-5 border ${isLow ? 'border-terracotta-500 ring-2 ring-terracotta-500/15' : 'border-cream-200'} shadow-sm flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-cream-100 text-stone-600 text-[11px] font-bold uppercase">
+                  ${escapeHTML(p.category)}
+                </span>
+                ${isOut
+                  ? `<span class="px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold uppercase">Agotado</span>`
+                  : isLow
+                    ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold uppercase">Stock Bajo (Mín: ${p.minStock})</span>`
+                    : `<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">Stock OK</span>`
+                }
+              </div>
+              <h3 class="font-bold text-base text-charcoal-900 mt-2">${escapeHTML(p.name)}</h3>
+              <p class="text-[11px] font-mono text-stone-500 mt-0.5">Código: <strong class="text-charcoal-800">${escapeHTML(p.barcode || 'Sin código')}</strong></p>
+              <p class="font-serif text-xl font-bold text-champagne-600 mt-1">${formatCurrency(p.price)}</p>
+            </div>
+
+            <div class="pt-3 border-t border-cream-100 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 bg-cream-100 rounded-xl p-1">
+                <button onclick="adjustProductStock('${p.id}', -1)" class="w-8 h-8 rounded-lg bg-white text-charcoal-900 font-bold shadow-sm hover:bg-cream-200">-</button>
+                <span class="px-2 font-bold text-sm ${isLow ? 'text-terracotta-600' : 'text-charcoal-900'}">${p.stock} u.</span>
+                <button onclick="adjustProductStock('${p.id}', 1)" class="w-8 h-8 rounded-lg bg-white text-charcoal-900 font-bold shadow-sm hover:bg-cream-200">+</button>
+              </div>
+              <div class="flex items-center gap-1">
+                <button onclick="openProductModal('${p.id}')" class="p-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-charcoal-800 text-xs font-bold">Editar</button>
+                <button onclick="deleteProduct('${p.id}')" class="p-2 rounded-xl bg-cream-100 hover:bg-red-100 text-stone-400 hover:text-red-600">✕</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function setCatalogTab(tab) { uiState.catalogTab = tab; renderCurrentView(); }
+
+function adjustProductStock(prodId, delta) {
+  const prod = db.products.find(p => p.id === prodId);
+  if (!prod) return;
+  prod.stock = Math.max(0, Number(prod.stock) + delta);
+  saveDB();
+  renderCurrentView();
+}
+
+function openServiceModal(serviceId = null) {
+  const existing = serviceId ? db.services.find(s => s.id === serviceId) : null;
+  document.getElementById('modal-root').innerHTML = `
+    <div class="fixed inset-0 bg-charcoal-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in" onclick="closeModalOnBackdrop(event)">
+      <div class="bg-cream-50 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl animate-slide-up" onclick="event.stopPropagation()">
+        <h3 class="font-serif text-2xl font-bold text-charcoal-900 mb-4">${existing ? 'Editar Servicio' : 'Nuevo Servicio'}</h3>
+        <form onsubmit="saveServiceForm(event, '${existing ? existing.id : ''}')" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Nombre</label>
+            <input type="text" id="srv-name" required value="${escapeHTML(existing?.name || '')}" placeholder="Ej. Alisado Fotónico" class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-semibold" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Categoría</label>
+              <input type="text" id="srv-cat" required value="${escapeHTML(existing?.category || 'Coloración')}" class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Precio ($)</label>
+              <input type="number" id="srv-price" required min="0" step="100" value="${existing ? existing.price : 20000}" class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-semibold" />
+            </div>
+          </div>
+          <div class="flex gap-3 pt-2">
+            <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-cream-200 text-charcoal-800 font-bold text-sm">Cancelar</button>
+            <button type="submit" class="flex-1 py-3 rounded-2xl bg-charcoal-900 text-champagne-400 font-bold text-sm">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+}
+
+function saveServiceForm(e, existingId) {
+  e.preventDefault();
+  const name = document.getElementById('srv-name').value.trim();
+  const category = document.getElementById('srv-cat').value.trim();
+  const price = Number(document.getElementById('srv-price').value) || 0;
+  if (existingId) {
+    const idx = db.services.findIndex(s => s.id === existingId);
+    if (idx !== -1) db.services[idx] = { ...db.services[idx], name, category, price };
+  } else {
+    db.services.push({ id: 'srv-' + Date.now(), name, category, price });
+  }
+  saveDB();
+  closeModal();
+  showToast('Lista de precios actualizada');
+  renderCurrentView();
+}
+
+function deleteService(id) {
+  db.services = db.services.filter(s => s.id !== id);
+  saveDB();
+  showToast('Servicio eliminado');
+  renderCurrentView();
+}
+
+function openProductModal(prodId = null) {
+  const existing = prodId ? db.products.find(p => p.id === prodId) : null;
+  document.getElementById('modal-root').innerHTML = `
+    <div class="fixed inset-0 bg-charcoal-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in" onclick="closeModalOnBackdrop(event)">
+      <div class="bg-cream-50 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl animate-slide-up" onclick="event.stopPropagation()">
+        <h3 class="font-serif text-2xl font-bold text-charcoal-900 mb-4">${existing ? 'Editar Producto' : 'Nuevo Producto'}</h3>
+        <form onsubmit="saveProductForm(event, '${existing ? existing.id : ''}')" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Nombre</label>
+            <input type="text" id="prod-name" required value="${escapeHTML(existing?.name || '')}" placeholder="Ej. Ampolla Keratina 15ml" class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Código de Barras</label>
+            <div class="flex gap-2">
+              <input type="text" id="prod-barcode" value="${escapeHTML(existing?.barcode || '')}" placeholder="Ej. 7790001001053" class="flex-1 rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-mono font-semibold" />
+              <button type="button" onclick="triggerScanProductBarcode()" class="px-3.5 py-3 rounded-2xl bg-charcoal-900 hover:bg-charcoal-800 text-champagne-400 text-xs font-bold shrink-0 transition" title="Escanear código de barras">
+                📷 Escanear
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Categoría</label>
+              <input type="text" id="prod-cat" required value="${escapeHTML(existing?.category || 'Productos')}" class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Precio ($)</label>
+              <input type="number" id="prod-price" required min="0" step="100" value="${existing ? existing.price : 15000}" class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-semibold" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Stock Disponible</label>
+              <input type="number" id="prod-stock" required min="0" value="${existing ? existing.stock : 10}" class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Umbral Mínimo</label>
+              <input type="number" id="prod-min" required min="0" value="${existing ? existing.minStock : 3}" class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-semibold" />
+            </div>
+          </div>
+          <div class="flex gap-3 pt-2">
+            <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-cream-200 text-charcoal-800 font-bold text-sm">Cancelar</button>
+            <button type="submit" class="flex-1 py-3 rounded-2xl bg-charcoal-900 text-champagne-400 font-bold text-sm">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+}
+
+function saveProductForm(e, existingId) {
+  e.preventDefault();
+  const name = document.getElementById('prod-name').value.trim();
+  const barcode = document.getElementById('prod-barcode').value.trim();
+  const category = document.getElementById('prod-cat').value.trim();
+  const price = Number(document.getElementById('prod-price').value) || 0;
+  const stock = Number(document.getElementById('prod-stock').value) || 0;
+  const minStock = Number(document.getElementById('prod-min').value) || 0;
+  if (existingId) {
+    const idx = db.products.findIndex(p => p.id === existingId);
+    if (idx !== -1) db.products[idx] = { ...db.products[idx], name, barcode, category, price, stock, minStock };
+  } else {
+    db.products.push({ id: 'prod-' + Date.now(), name, barcode, category, price, stock, minStock });
+  }
+  saveDB();
+  closeModal();
+  showToast('Inventario actualizado');
+  renderCurrentView();
+}
+
+function deleteProduct(id) {
+  db.products = db.products.filter(p => p.id !== id);
+  saveDB();
+  showToast('Producto eliminado');
+  renderCurrentView();
+}
+
+/* ============================================================================
+ * 6. ALERTAS DE CLIENTES INACTIVAS Y GESTIÓN DE PROFESIONALES
+ * ============================================================================ */
+function renderConfigView(container) {
+  const inactiveClients = getInactiveClients();
+  const inactivityDays = db.settings.inactivityDays || 45;
+
+  container.innerHTML = `
+    <div class="space-y-6 animate-fade-in">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-cream-200 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-cream-100">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="font-serif text-2xl font-bold text-charcoal-900">Alerta de Clientes Inactivas</h3>
+              <span class="px-2.5 py-0.5 rounded-full bg-terracotta-500 text-white text-xs font-bold">${inactiveClients.length}</span>
+            </div>
+            <p class="text-xs sm:text-sm text-stone-500 mt-0.5">Clientas sin visitas en los últimos <strong>${inactivityDays} días</strong>.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 bg-cream-50 p-2 rounded-2xl border border-cream-200">
+            <label class="text-xs font-bold text-stone-600 pl-2">Días:</label>
+            <input type="number" min="7" max="365" value="${inactivityDays}" onchange="updateInactivityDays(this.value)" class="w-20 rounded-xl border border-cream-200 bg-white px-2.5 py-1.5 text-sm font-bold text-center text-charcoal-900" />
+            <button onclick="triggerInactivityPush()" class="px-3.5 py-2 rounded-xl bg-charcoal-900 text-champagne-400 text-xs font-bold hover:bg-charcoal-800 transition">
+              🔔 Notificar
+            </button>
+          </div>
+        </div>
+
+        ${inactiveClients.length === 0 ? `
+          <p class="text-sm text-emerald-700 bg-emerald-50 p-4 rounded-2xl font-medium">
+            Todas las clientas visitaron el salón dentro del período configurado.
+          </p>
+        ` : `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${inactiveClients.map(c => {
+              const cleanPhone = (c.phone || '').replace(/\D/g, '');
+              const msg = encodeURIComponent(`Hola ${c.firstName}! Te extrañamos en Atelier Salon ✨ Tenemos turnos disponibles esta semana.`);
+              return `
+                <div class="p-4 rounded-2xl bg-terracotta-50/70 border border-terracotta-100 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    ${getClientAvatarHTML(c, 'w-11 h-11 text-xs')}
+                    <div class="min-w-0">
+                      <p class="font-bold text-sm text-charcoal-900 truncate">${escapeHTML(`${c.firstName} ${c.lastName}`)}</p>
+                      <p class="text-xs text-terracotta-600 font-semibold">
+                        ${c.lastVisit ? `Hace ${c.daysAgo} días (${formatDateES(c.lastVisit)})` : 'Sin visitas'}
+                      </p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${cleanPhone ? `
+                      <a href="https://wa.me/${cleanPhone}?text=${msg}" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition">
+                        WhatsApp
+                      </a>
+                    ` : ''}
+                    <button onclick="navigate('clientes', { selectedClientId: '${c.id}' })" class="px-3 py-2 rounded-xl bg-white border border-cream-200 text-charcoal-800 text-xs font-bold">
+                      Ficha
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `}
+      </div>
+
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-cream-200 shadow-sm space-y-4">
+        <div class="flex items-center justify-between pb-4 border-b border-cream-100 gap-2">
+          <div>
+            <h3 class="font-serif text-2xl font-bold text-charcoal-900">Gestión de Profesionales</h3>
+            <p class="text-xs sm:text-sm text-stone-500">Se reflejan en Agenda, Tickets y Cierre de Caja.</p>
+          </div>
+          <button onclick="openProfessionalModal()" class="py-2.5 px-4 rounded-2xl bg-charcoal-900 text-champagne-400 font-bold text-xs sm:text-sm shrink-0">
+            + Agregar
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          ${db.professionals.map(p => {
+            const isActive = p.active !== false;
+            return `
+              <div class="p-4 rounded-2xl bg-cream-50 border border-cream-200 flex items-center justify-between gap-3 ${isActive ? '' : 'opacity-65'}">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-full text-white font-bold flex items-center justify-center text-sm shadow-sm shrink-0" style="background-color: ${p.color}">
+                    ${escapeHTML(p.name[0]?.toUpperCase() || 'P')}
+                  </div>
+                  <div class="min-w-0">
+                    <p class="font-bold text-sm text-charcoal-900 truncate">${escapeHTML(p.name)}</p>
+                    <p class="text-xs text-stone-500 truncate">${escapeHTML(p.role)}</p>
+                    <button onclick="toggleProfessionalActive('${p.id}')" class="text-[10px] font-bold mt-1 ${isActive ? 'text-emerald-700' : 'text-stone-500'}">
+                      ${isActive ? '● Activa (tocar para pausar)' : '○ Pausada (tocar para activar)'}
+                    </button>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button onclick="openProfessionalModal('${p.id}')" class="p-2 rounded-xl bg-white border border-cream-200 text-xs font-bold text-charcoal-800">Editar</button>
+                  ${db.professionals.length > 1 ? `
+                    <button onclick="deleteProfessional('${p.id}')" class="p-2 rounded-xl bg-white border border-cream-200 text-stone-400 hover:text-red-600">✕</button>
+                  ` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button onclick="exportSalonBackup()" class="px-4 py-2.5 rounded-2xl bg-white border border-cream-200 hover:border-champagne-400 text-xs font-bold text-charcoal-800 transition">
+          💾 Descargar respaldo (.json)
+        </button>
+        <button onclick="resetDemoData()" class="text-xs text-stone-400 hover:text-stone-700 underline">
+          Restaurar datos de ejemplo iniciales
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function exportSalonBackup() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `atelier-salon-respaldo-${getTodayStr()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Respaldo descargado');
+}
+
+function updateInactivityDays(val) {
+  db.settings.inactivityDays = Math.max(1, Number(val) || 45);
+  saveDB();
+  showToast(`Período configurado en ${db.settings.inactivityDays} días`);
+  renderCurrentView();
+}
+
+function triggerInactivityPush() {
+  const inactive = getInactiveClients();
+  if (inactive.length === 0) {
+    showToast('No hay clientas inactivas para notificar', 'warning');
+    return;
+  }
+
+  const summary = `Tenés ${inactive.length} clienta(s) con ${db.settings.inactivityDays}+ días sin visita.`;
+  db.notifications.unshift({
+    id: 'notif-' + Date.now(),
+    date: getTodayStr(),
+    title: 'Alerta de Clientas Inactivas',
+    message: `${summary} (${inactive.map(c => c.firstName).join(', ')})`,
+    read: false
+  });
+  saveDB();
+
+  if ('Notification' in window) {
+    if (Notification.permission === 'granted') {
+      new Notification('Atelier Salon', { body: summary });
+    } else if (Notification.permission !== 'denied') {
+      Notification.requestPermission().then(perm => {
+        if (perm === 'granted') {
+          new Notification('Atelier Salon', { body: summary });
+        }
+      });
+    }
+  }
+
+  showToast(`🔔 Alerta generada para ${inactive.length} clienta(s)`);
+  renderCurrentView();
+}
+
+function toggleProfessionalActive(profId) {
+  const prof = db.professionals.find(p => p.id === profId);
+  if (!prof) return;
+  prof.active = prof.active === false ? true : false;
+  saveDB();
+  showToast(`${prof.name} ${prof.active ? 'activada' : 'pausada'}`);
+  renderCurrentView();
+}
+
+function openProfessionalModal(profId = null) {
+  const existing = profId ? db.professionals.find(p => p.id === profId) : null;
+  document.getElementById('modal-root').innerHTML = `
+    <div class="fixed inset-0 bg-charcoal-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in" onclick="closeModalOnBackdrop(event)">
+      <div class="bg-cream-50 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl animate-slide-up" onclick="event.stopPropagation()">
+        <h3 class="font-serif text-2xl font-bold text-charcoal-900 mb-4">${existing ? 'Editar Profesional' : 'Nueva Profesional'}</h3>
+        <form onsubmit="saveProfessionalForm(event, '${existing ? existing.id : ''}')" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Nombre y Apellido</label>
+            <input type="text" id="prof-name" required value="${escapeHTML(existing?.name || '')}" placeholder="Ej. Martina Silva" class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-semibold" />
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="col-span-2">
+              <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Especialidad</label>
+              <input type="text" id="prof-role" required value="${escapeHTML(existing?.role || 'Estilista')}" class="w-full rounded-2xl border border-cream-200 bg-white px-3.5 py-3 text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Color</label>
+              <input type="color" id="prof-color" value="${existing?.color || '#C59B5F'}" class="w-full h-[46px] rounded-2xl border border-cream-200 bg-white p-1 cursor-pointer" />
+            </div>
+          </div>
+          <div class="flex gap-3 pt-2">
+            <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-cream-200 text-charcoal-800 font-bold text-sm">Cancelar</button>
+            <button type="submit" class="flex-1 py-3 rounded-2xl bg-charcoal-900 text-champagne-400 font-bold text-sm">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+}
+
+function saveProfessionalForm(e, existingId) {
+  e.preventDefault();
+  const name = document.getElementById('prof-name').value.trim();
+  const role = document.getElementById('prof-role').value.trim();
+  const color = document.getElementById('prof-color').value;
+  if (existingId) {
+    const idx = db.professionals.findIndex(p => p.id === existingId);
+    if (idx !== -1) db.professionals[idx] = { ...db.professionals[idx], name, role, color };
+  } else {
+    db.professionals.push({ id: 'prof-' + Date.now(), name, role, color, active: true });
+  }
+  saveDB();
+  closeModal();
+  showToast('Profesional guardada');
+  renderCurrentView();
+}
+
+function deleteProfessional(id) {
+  if (db.professionals.length <= 1) return;
+  db.professionals = db.professionals.filter(p => p.id !== id);
+  saveDB();
+  showToast('Profesional eliminada');
+  renderCurrentView();
+}
+
+function resetDemoData() {
+  db = getDefaultData();
+  saveDB();
+  showToast('Datos de ejemplo restaurados');
+  syncAuthUI();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  syncAuthUI();
+});
+</script>
+
+  <!-- MODAL ESCÁNER DE CÓDIGO DE BARRAS (CÁMARA + BARCODEDETECTOR + ZXING + MANUAL) -->
+  <div id="barcode-scanner-modal" class="hidden fixed inset-0 z-[70] bg-charcoal-900/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in" onclick="if(event.target===this) closeBarcodeScanner()">
+    <div class="bg-cream-50 w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 animate-slide-up" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between pb-3 border-b border-cream-200">
+        <div>
+          <h3 class="font-serif text-2xl font-bold text-charcoal-900">Escanear Código de Barras</h3>
+          <p id="scanner-subtitle" class="text-xs text-stone-500">Apuntá la cámara al código de barras del producto</p>
+        </div>
+        <button type="button" onclick="closeBarcodeScanner()" class="p-2 rounded-full bg-cream-100 text-stone-600 hover:text-charcoal-900 font-bold">✕</button>
+      </div>
+
+      <div class="relative rounded-2xl overflow-hidden bg-charcoal-900 aspect-video flex items-center justify-center border border-cream-200">
+        <video id="barcode-video" class="w-full h-full object-cover" playsinline muted autoplay></video>
+        <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div class="w-64 h-28 border-2 border-champagne-400 rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.35)] flex items-center justify-center">
+            <div class="w-full h-0.5 bg-terracotta-500/80"></div>
+          </div>
+        </div>
+        <p id="scanner-status-msg" class="absolute bottom-2.5 inset-x-3 text-center text-[11px] font-semibold text-white bg-charcoal-900/75 px-3 py-1 rounded-full">
+          Iniciando cámara...
+        </p>
+      </div>
+
+      <!-- Cargar foto de código de barras como respaldo -->
+      <div class="flex items-center justify-between gap-2 text-xs">
+        <label class="flex-1 py-2.5 px-3 rounded-xl bg-cream-100 hover:bg-cream-200 text-charcoal-800 font-bold text-center cursor-pointer transition">
+          📷 Subir / Sacar Foto del Código
+          <input type="file" accept="image/*" capture="environment" class="hidden" onchange="scanBarcodeFromImageFile(this)" />
+        </label>
+      </div>
+
+      <!-- Ingreso o confirmación manual del código -->
+      <div class="space-y-1.5">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500">Código detectado o manual</label>
+        <div class="flex gap-2">
+          <input type="text" id="scanner-manual-code" placeholder="Ej. 7790001001015" onkeydown="if(event.key==='Enter'){ event.preventDefault(); submitScannedBarcode(this.value); }" class="flex-1 rounded-xl border border-cream-200 bg-white px-3.5 py-2.5 text-sm font-mono font-bold text-charcoal-900 focus:outline-none focus:border-champagne-500" />
+          <button type="button" onclick="submitScannedBarcode(document.getElementById('scanner-manual-code').value)" class="px-4 py-2.5 rounded-xl bg-charcoal-900 text-champagne-400 font-bold text-xs sm:text-sm shrink-0">
+            Usar Código
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+let barcodeScannerState = {
+  onDetected: null,
+  stream: null,
+  rafId: null,
+  zxingReader: null,
+  active: false,
+  handled: false
+};
+
+function openBarcodeScanner(onDetected, subtitleText = 'Apuntá la cámara al código de barras del producto') {
+  closeBarcodeScanner();
+  barcodeScannerState = {
+    onDetected,
+    stream: null,
+    rafId: null,
+    zxingReader: null,
+    active: true,
+    handled: false
+  };
+
+  const modal = document.getElementById('barcode-scanner-modal');
+  const sub = document.getElementById('scanner-subtitle');
+  const manual = document.getElementById('scanner-manual-code');
+  const statusEl = document.getElementById('scanner-status-msg');
+  if (sub) sub.textContent = subtitleText;
+  if (manual) manual.value = '';
+  if (statusEl) statusEl.textContent = 'Iniciando cámara...';
+  if (modal) modal.classList.remove('hidden');
+
+  startBarcodeCameraLoop();
+}
+
+function closeBarcodeScanner() {
+  barcodeScannerState.active = false;
+  if (barcodeScannerState.rafId) {
+    cancelAnimationFrame(barcodeScannerState.rafId);
+    barcodeScannerState.rafId = null;
+  }
+  if (barcodeScannerState.stream) {
+    barcodeScannerState.stream.getTracks().forEach(t => t.stop());
+    barcodeScannerState.stream = null;
+  }
+  if (barcodeScannerState.zxingReader && typeof barcodeScannerState.zxingReader.reset === 'function') {
+    try { barcodeScannerState.zxingReader.reset(); } catch (_) {}
+  }
+  barcodeScannerState.zxingReader = null;
+  const video = document.getElementById('barcode-video');
+  if (video) video.srcObject = null;
+  const modal = document.getElementById('barcode-scanner-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function submitScannedBarcode(code) {
+  const clean = (code || '').trim();
+  if (!clean || barcodeScannerState.handled) return;
+  barcodeScannerState.handled = true;
+  const callback = barcodeScannerState.onDetected;
+  closeBarcodeScanner();
+  if (typeof callback === 'function') {
+    callback(clean);
+  }
+}
+
+async function startBarcodeCameraLoop() {
+  const video = document.getElementById('barcode-video');
+  const statusEl = document.getElementById('scanner-status-msg');
+  if (!video) return;
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (statusEl) statusEl.textContent = 'Cámara no disponible aquí. Escribí o subí foto del código.';
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } },
+      audio: false
+    });
+    if (!barcodeScannerState.active) {
+      stream.getTracks().forEach(t => t.stop());
+      return;
+    }
+    barcodeScannerState.stream = stream;
+    video.srcObject = stream;
+    await video.play();
+    if (statusEl) statusEl.textContent = 'Buscando código de barras...';
+
+    if ('BarcodeDetector' in window) {
+      let detector = null;
+      try {
+        detector = new BarcodeDetector({
+          formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'codabar', 'itf', 'qr_code']
+        });
+      } catch (_) {
+        detector = new BarcodeDetector();
+      }
+
+      const tickNative = async () => {
+        if (!barcodeScannerState.active || barcodeScannerState.handled) return;
+        if (video.readyState >= 2) {
+          try {
+            const barcodes = await detector.detect(video);
+            if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+              const manual = document.getElementById('scanner-manual-code');
+              if (manual) manual.value = barcodes[0].rawValue;
+              submitScannedBarcode(barcodes[0].rawValue);
+              return;
+            }
+          } catch (_) {}
+        }
+        barcodeScannerState.rafId = requestAnimationFrame(tickNative);
+      };
+      barcodeScannerState.rafId = requestAnimationFrame(tickNative);
+      return;
+    }
+
+    if (window.ZXing && typeof window.ZXing.BrowserMultiFormatReader === 'function') {
+      const reader = new window.ZXing.BrowserMultiFormatReader();
+      barcodeScannerState.zxingReader = reader;
+      reader.decodeFromVideoElement(video, (result, err) => {
+        if (!barcodeScannerState.active || barcodeScannerState.handled) return;
+        if (result && typeof result.getText === 'function') {
+          const codeText = result.getText();
+          const manual = document.getElementById('scanner-manual-code');
+          if (manual) manual.value = codeText;
+          submitScannedBarcode(codeText);
+        }
+      });
+    } else {
+      if (statusEl) statusEl.textContent = 'Ingresá o escaneá el código abajo.';
+    }
+  } catch (err) {
+    if (statusEl) statusEl.textContent = 'Permiso de cámara denegado o no disponible. Usá foto o código manual.';
+  }
+}
+
+async function scanBarcodeFromImageFile(inputEl) {
+  const file = inputEl.files?.[0];
+  if (!file) return;
+  const statusEl = document.getElementById('scanner-status-msg');
+  if (statusEl) statusEl.textContent = 'Leyendo código desde imagen...';
+
+  const imgUrl = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = async () => {
+    try {
+      if ('BarcodeDetector' in window) {
+        const detector = new BarcodeDetector();
+        const codes = await detector.detect(img);
+        if (codes && codes.length > 0 && codes[0].rawValue) {
+          URL.revokeObjectURL(imgUrl);
+          submitScannedBarcode(codes[0].rawValue);
+          return;
+        }
+      }
+      if (window.ZXing && typeof window.ZXing.BrowserMultiFormatReader === 'function') {
+        const reader = new window.ZXing.BrowserMultiFormatReader();
+        const res = await reader.decodeFromImageUrl(imgUrl);
+        if (res && typeof res.getText === 'function') {
+          URL.revokeObjectURL(imgUrl);
+          submitScannedBarcode(res.getText());
+          return;
+        }
+      }
+      URL.revokeObjectURL(imgUrl);
+      if (statusEl) statusEl.textContent = 'No se detectó código en la foto. Escribilo manualmente.';
+    } catch (_) {
+      URL.revokeObjectURL(imgUrl);
+      if (statusEl) statusEl.textContent = 'No se pudo leer el código. Escribilo abajo.';
+    }
+  };
+  img.src = imgUrl;
+}
+
+/* ============================================================================
+ * ESCANEAR CÓDIGO DE BARRAS AL CREAR/EDITAR PRODUCTO
+ * ============================================================================ */
+function triggerScanProductBarcode() {
+  openBarcodeScanner((code) => {
+    const input = document.getElementById('prod-barcode');
+    if (input) {
+      input.value = code;
+      showToast(`Código de barras escaneado: ${code}`);
+    }
+  }, 'Escaneá el código de barras para guardarlo en el producto');
+}
+
+/* ============================================================================
+ * BUSCAR PRODUCTO EN RECOMENDADOS A CLIENTAS POR CÓDIGO DE BARRAS
+ * ============================================================================ */
+let recommendedBarcodeFilter = '';
+
+function findRecommendedClientsByBarcode(query) {
+  const q = (query || '').trim().toLowerCase();
+  if (!q) return [];
+
+  const matchingProductIds = new Set(
+    db.products
+      .filter(p => (p.barcode || '').toLowerCase() === q || (p.barcode || '').toLowerCase().includes(q) || (p.name || '').toLowerCase().includes(q))
+      .map(p => p.id)
+  );
+
+  const results = [];
+  db.clients.forEach(client => {
+    const recs = client.recommendedProducts || [];
+    recs.forEach(rec => {
+      const prod = db.products.find(p => p.id === rec.productId);
+      const codeMatch = prod && (
+        (prod.barcode || '').toLowerCase() === q ||
+        (prod.barcode || '').toLowerCase().includes(q) ||
+        matchingProductIds.has(prod.id)
+      );
+      if (codeMatch) {
+        results.push({
+          client,
+          rec,
+          product: prod
+        });
+      }
+    });
+  });
+
+  return results;
+}
+
+function triggerScanRecommendedBarcode() {
+  openBarcodeScanner((code) => {
+    recommendedBarcodeFilter = code;
+    renderCurrentView();
+    const input = document.getElementById('rec-barcode-search-input');
+    if (input) input.value = code;
+    const matches = findRecommendedClientsByBarcode(code);
+    if (matches.length > 0) {
+      showToast(`Encontrado en ${matches.length} recomendación(es) para código ${code}`);
+    } else {
+      showToast(`Código ${code} escaneado: sin clientas con ese recomendado`, 'warning');
+    }
+  }, 'Escaneá el código de barras para buscar clientas con ese producto recomendado');
+}
+
+function updateRecommendedBarcodeSearch(val) {
+  recommendedBarcodeFilter = val;
+  const container = document.getElementById('rec-barcode-results');
+  if (!container) return;
+
+  const trimmed = (val || '').trim();
+  if (!trimmed) {
+    container.innerHTML = '';
+    return;
+  }
+
+  const matches = findRecommendedClientsByBarcode(trimmed);
+  if (matches.length === 0) {
+    container.innerHTML = `
+      <div class="p-3.5 rounded-2xl bg-cream-50 border border-cream-200 text-xs text-stone-500">
+        No se encontraron clientas con producto recomendado coincidente para <strong>${escapeHTML(trimmed)}</strong>.
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="space-y-2 pt-1">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-champagne-600">
+        Clientas con producto recomendado (${matches.length})
+      </p>
+      ${matches.map(m => `
+        <div onclick="selectClient('${m.client.id}'); setClientDetailTab('products');" class="p-3 rounded-2xl bg-cream-50 hover:bg-cream-100 border border-cream-200 cursor-pointer transition flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            ${getClientAvatarHTML(m.client, 'w-9 h-9 text-xs')}
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-charcoal-900 truncate">${escapeHTML(`${m.client.firstName} ${m.client.lastName}`)}</p>
+              <p class="text-xs text-stone-600 truncate">
+                <strong>${escapeHTML(m.product?.name || 'Producto')}</strong>
+                ${m.product?.barcode ? `<span class="font-mono text-[11px] text-stone-500">[${escapeHTML(m.product.barcode)}]</span>` : ''}
+              </p>
+              <p class="text-[11px] text-stone-500 truncate">💡 ${escapeHTML(m.rec.note || '')}</p>
+            </div>
+          </div>
+          <span class="text-xs font-bold text-champagne-600 shrink-0">Ver ficha →</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+</script>
+
+</body>
+</html>
